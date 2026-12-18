@@ -1,0 +1,19 @@
+run	split	turn2_wins	after_rejected	after_ran_and_missed	fixed_after_miss_%	source
+base	seeds	7	5	2	1.9	v6e8-2026-12-18/eval_base_heldout/episodes.jsonl
+base	C	26	17	9	8.1	v6e8-2026-12-18/eval_base_heldout/episodes.jsonl
+GRPO step 100	seeds	21	0	21	20.6	v6e8-2026-12-18/eval_grpo1s100_heldout/episodes.jsonl
+GRPO step 100	C	21	0	21	8.0	v6e8-2026-12-18/eval_grpo1s100_heldout/episodes.jsonl
+GRPO step 50 (picked)	seeds	46	0	46	45.5	v6e8-2026-12-18/eval_grpo1s50_heldout/episodes.jsonl
+GRPO step 50 (picked)	C	39	0	39	12.0	v6e8-2026-12-18/eval_grpo1s50_heldout/episodes.jsonl
+GRPO-2 step 30	seeds	11	3	8	11.9	v6e8-2026-12-18/eval_grpo2s30_heldout/episodes.jsonl
+GRPO-2 step 30	C	46	1	45	20.7	v6e8-2026-12-18/eval_grpo2s30_heldout/episodes.jsonl
+GRPO-2 step 50	seeds	16	3	13	20.6	v6e8-2026-12-18/eval_grpo2s50_heldout/episodes.jsonl
+GRPO-2 step 50	C	45	1	44	15.2	v6e8-2026-12-18/eval_grpo2s50_heldout/episodes.jsonl
+GRPO-2 step 60	seeds	11	0	11	15.1	v6e8-2026-12-18/eval_grpo2s60_heldout/episodes.jsonl
+GRPO-2 step 60	C	34	1	33	12.0	v6e8-2026-12-18/eval_grpo2s60_heldout/episodes.jsonl
+SFT end	seeds	25	7	18	16.5	v6e8-2026-12-18/eval_sft2_heldout/episodes.jsonl
+SFT end	C	11	4	7	3.0	v6e8-2026-12-18/eval_sft2_heldout/episodes.jsonl
+SFT step 100	seeds	27	7	20	20.2	v6e8-2026-12-18/eval_sft2s100_heldout/episodes.jsonl
+SFT step 100	C	7	1	6	3.0	v6e8-2026-12-18/eval_sft2s100_heldout/episodes.jsonl
+SFT step 50	seeds	22	7	15	16.0	v6e8-2026-12-18/eval_sft2s50_heldout/episodes.jsonl
+SFT step 50	C	9	3	6	3.0	v6e8-2026-12-18/eval_sft2s50_heldout/episodes.jsonl

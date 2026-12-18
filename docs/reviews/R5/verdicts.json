@@ -1,0 +1,49 @@
+{
+ "note": "highs and mediums checked directly against raw files, the probe journal, a Tunix clone (patches apply) and a base-only scratch run",
+ "verdicts": [
+  {
+   "idx": 0,
+   "real": true
+  },
+  {
+   "idx": 1,
+   "real": true
+  },
+  {
+   "idx": 2,
+   "real": true
+  },
+  {
+   "idx": 3,
+   "real": true
+  },
+  {
+   "idx": 5,
+   "real": true
+  },
+  {
+   "idx": 8,
+   "real": true
+  },
+  {
+   "idx": 9,
+   "real": true
+  },
+  {
+   "idx": 10,
+   "real": true
+  },
+  {
+   "idx": 13,
+   "real": true
+  },
+  {
+   "idx": 14,
+   "real": true
+  },
+  {
+   "idx": 15,
+   "real": true
+  }
+ ]
+}

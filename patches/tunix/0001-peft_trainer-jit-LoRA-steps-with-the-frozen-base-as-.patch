@@ -1,0 +1,202 @@
+From 6c2ca210e9f1da0eb239a06c97a4ac0386516fd5 Mon Sep 17 00:00:00 2001
+From: bzantium <19511788+bzantium@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 05:33:03 +0900
+Subject: [PATCH 1/6] peft_trainer: jit LoRA steps with the frozen base as
+ input only
+
+`jit_train_and_eval_step` jits the train step with `nnx.jit` over the
+whole module, donating only the optimizer and gradient accumulator. Every
+module variable is an output of an `nnx.jit` function, so for a LoRA model
+the frozen base weights are written to new buffers on every step: a second
+full copy of the base in HBM during the step (Gemma 4 E2B in bf16: 8.7 GB
+on a 16 GB TPU v5e chip), and the eval step does the same. It also means
+the base arrays change identity on every step, so a colocated rollout that
+holds the same arrays loses them.
+
+For LoRA models, jit `(frozen_base, rest_of_model, optimizer, accumulator,
+inputs, is_update_step)` with `jax.jit` instead: the frozen base
+(`nnx.Param` that is not `nnx.LoRAParam`) is an input only and never
+written back; the rest of the model, the optimizer and the accumulator
+are donated and written back with `nnx.update`. The eval step reads the
+same split states and returns only its outputs. Non-LoRA models keep the
+`nnx.jit` path.
+
+Test: `test_lora_training_keeps_frozen_base_arrays` checks that the base
+arrays are the same live objects after training, that the `nnx.jit` path
+replaces every one of them, and that both paths give the same LoRA
+weights.
+---
+ tests/sft/peft_trainer_test.py | 38 +++++++++++++++
+ tunix/sft/peft_trainer.py      | 86 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 124 insertions(+)
+
+diff --git a/tests/sft/peft_trainer_test.py b/tests/sft/peft_trainer_test.py
+index 0ac172097..ab76309aa 100644
+--- a/tests/sft/peft_trainer_test.py
++++ b/tests/sft/peft_trainer_test.py
+@@ -549,6 +549,44 @@ class PeftTrainerTest(parameterized.TestCase):
+         TEST_LEARNING_RATE,
+     )
+ 
++  def test_lora_training_keeps_frozen_base_arrays(self):
++    # The jitted LoRA step takes the frozen base as input only: no copy of it
++    # is written, and a colocated rollout holding the arrays keeps them.
++    def train(frozen_base_as_input):
++      config = peft_trainer.TrainingConfig(eval_every_n_steps=2, max_steps=10)
++      model = tc.get_lora_model(
++          tc.ToyTransformer(config=tc.ModelConfig(), rngs=nnx.Rngs(0))
++      )
++      frozen = nnx.All(nnx.Param, nnx.Not(nnx.LoRAParam))
++      base_before = jax.tree.leaves(nnx.state(model, frozen))
++      trainer = peft_trainer.PeftTrainer(model, optax.sgd(1e-3), config)
++      trainer = trainer.with_gen_model_input_fn(dummy_gen_model_input_fn)
++      with mock.patch.object(
++          trainer, '_frozen_base_as_input', return_value=frozen_base_as_input
++      ):
++        trainer.train(self.train_ds, self.eval_ds)
++      return model, frozen, base_before
++
++    model, frozen, base_before = train(frozen_base_as_input=True)
++    base_after = jax.tree.leaves(nnx.state(model, frozen))
++    self.assertLen(base_after, len(base_before))
++    for before, after in zip(base_before, base_after):
++      self.assertIs(before, after)
++      self.assertFalse(after.is_deleted())
++
++    # The same run through `nnx.jit` over the whole module, which writes a
++    # new copy of every frozen array.
++    reference, _, reference_before = train(frozen_base_as_input=False)
++    reference_after = jax.tree.leaves(nnx.state(reference, frozen))
++    self.assertTrue(
++        all(b is not a for b, a in zip(reference_before, reference_after))
++    )
++    jax.tree.map_with_path(
++        tc.assert_close,
++        nnx.state(model, nnx.LoRAParam),
++        nnx.state(reference, nnx.LoRAParam),
++    )
++
+   @parameterized.named_parameters(
+       ('scalar', TEST_LEARNING_RATE),
+       ('constant_schedule', optax.constant_schedule(TEST_LEARNING_RATE)),
+diff --git a/tunix/sft/peft_trainer.py b/tunix/sft/peft_trainer.py
+index 06a4fbfc7..d05b86800 100644
+--- a/tunix/sft/peft_trainer.py
++++ b/tunix/sft/peft_trainer.py
+@@ -19,6 +19,7 @@ import contextlib
+ import dataclasses
+ import functools
+ import time
++import types
+ from typing import Any, Callable, Concatenate, Dict, List, ParamSpec, Tuple, TypeAlias, cast
+ 
+ from absl import logging
+@@ -312,6 +313,18 @@ class GradientAccumulator(nnx.Module):
+     self.denom.set_value(jnp.zeros_like(self.denom[...]))
+ 
+ 
++
++class _JittedStep:
++  """A step function with the `.func.jitted_fn` the train loop logs from."""
++
++  def __init__(self, call: Callable[..., Any], jitted_fn: Any):
++    self._call = call
++    self.func = types.SimpleNamespace(jitted_fn=jitted_fn)
++
++  def __call__(self, *args, **kwargs):
++    return self._call(*args, **kwargs)
++
++
+ class PeftTrainer:
+   """PEFT trainer for LoRA. Only LoRA parameters are updated.
+ 
+@@ -728,6 +741,11 @@ class PeftTrainer:
+     if skip_jit:
+       return train_step, eval_step
+ 
++    if self._jitted_train_step_fn is None and self._frozen_base_as_input():
++      self._shard_optimizer(pxla.thread_resources.env.physical_mesh)
++      self._jitted_train_step_fn, self._jitted_eval_step_fn = (
++          self._jit_lora_steps(train_step, eval_step)
++      )
+     if self._jitted_train_step_fn is None:
+       self._shard_optimizer(pxla.thread_resources.env.physical_mesh)
+       self._jitted_train_step_fn = nnx.jit(
+@@ -753,6 +771,74 @@ class PeftTrainer:
+       )
+     return self._jitted_train_step_fn, self._jitted_eval_step_fn
+ 
++  def _frozen_base_as_input(self) -> bool:
++    """Whether the jitted steps take the frozen base as input only (LoRA)."""
++    return self._lora_enabled
++
++  def _jit_lora_steps(self, train_step, eval_step):
++    """Jits the LoRA train and eval steps with the frozen base as input only.
++
++    `nnx.jit` over the whole module returns every module variable, so without
++    donating the model the frozen base weights are copied on every step (a
++    second full copy of the base in HBM). Here the frozen base (`nnx.Param`
++    that is not `nnx.LoRAParam`) is a plain input: it is never written, its
++    arrays stay the same objects for the whole run (so a colocated rollout
++    can share them), and the rest of the model, the optimizer and the
++    gradient accumulator are donated and written back.
++
++    Args:
++      train_step: the train step, `(model, optimizer, grad_accumulator,
++        inputs, is_update_step)`.
++      eval_step: the eval step, `(model, inputs)`.
++
++    Returns:
++      The train and eval step functions, called like the `nnx.jit` ones.
++    """
++    model, optimizer, accumulator = (
++        self.model, self.optimizer, self.grad_accumulator
++    )
++    frozen = nnx.All(nnx.Param, nnx.Not(nnx.LoRAParam))
++    model_def, _, _ = nnx.split(model, frozen, ...)
++    optimizer_def, _ = nnx.split(optimizer)
++    accumulator_def, _ = nnx.split(accumulator)
++
++    def pure_train_step(
++        frozen_state, model_rest, optimizer_state, accumulator_state, inputs,
++        is_update_step,
++    ):
++      m = nnx.merge(model_def, frozen_state, model_rest)
++      o = nnx.merge(optimizer_def, optimizer_state)
++      a = nnx.merge(accumulator_def, accumulator_state)
++      out = train_step(m, o, a, inputs, is_update_step)
++      return out, nnx.state(m, nnx.Not(frozen)), nnx.state(o), nnx.state(a)
++
++    def pure_eval_step(frozen_state, model_rest, inputs):
++      return eval_step(nnx.merge(model_def, frozen_state, model_rest), inputs)
++
++    jitted_train = jax.jit(pure_train_step, donate_argnums=(1, 2, 3))
++    jitted_eval = jax.jit(pure_eval_step)
++
++    def call_train(inputs, is_update_step):
++      out, model_rest, optimizer_state, accumulator_state = jitted_train(
++          nnx.state(model, frozen), nnx.state(model, nnx.Not(frozen)),
++          nnx.state(optimizer), nnx.state(accumulator), inputs,
++          is_update_step,
++      )
++      nnx.update(model, model_rest)
++      nnx.update(optimizer, optimizer_state)
++      nnx.update(accumulator, accumulator_state)
++      return out
++
++    def call_eval(inputs):
++      return jitted_eval(
++          nnx.state(model, frozen), nnx.state(model, nnx.Not(frozen)), inputs
++      )
++
++    return (
++        _JittedStep(call_train, jitted_train),
++        _JittedStep(call_eval, jitted_eval),
++    )
++
+   def _prepare_inputs(self, input_data: Any) -> Any:
+     """Override this function for additional input preparation."""
+     return input_data
+-- 
+2.34.1
+

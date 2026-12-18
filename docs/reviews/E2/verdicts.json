@@ -1,0 +1,9 @@
+{"verdicts":[
+{"idx":0,"real":true,"severity":"medium","where":"body","reason":"Confirmed: pooled pre-RL samples solve 33/45 C goals; GRPO-50 solves 26 with 1 new; grpo2-30 33 with 4 new. 'Widened' says more than k=8 can show."},
+{"idx":1,"real":true,"severity":"medium","where":"body","reason":"Confirmed: C second-turn benefit +3.5 at base, +2.9 to +4.0 after RL, about 0 at SFT. Not 'at the pick only'."},
+{"idx":2,"real":true,"severity":"medium","where":"body","reason":"Confirmed: base to SFT on C -5.3, task SE 3.7, from C2 and C4; turn 1 -1.1."},
+{"idx":3,"real":true,"severity":"medium","where":"body","reason":"Confirmed: GRPO-2 step 60 (69.9, C 20.8, second turn +2.7) left out of the ranges."},
+{"idx":4,"real":true,"severity":"medium","where":"repo","reason":"Confirmed: private project, bucket and VM names in import_probe.py and gemini_gen.py; secret check would not catch them; git history too."},
+{"idx":5,"real":true,"severity":"low","where":"repo","reason":"Bookkeeping: derived Flash file not in PROVENANCE, but traceable via score_turn1.py docstring and results.md."},
+{"idx":6,"real":false,"severity":"low","where":"body","reason":"No draft yet; the section's 650 words are mostly family C. Writing the second turn as one paragraph is a drafting choice."}
+]}

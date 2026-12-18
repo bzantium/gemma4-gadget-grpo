@@ -1,0 +1,105 @@
+From b2fa22fc623051918f15e92023887fb7031c4a50 Mon Sep 17 00:00:00 2001
+From: bzantium <19511788+bzantium@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 05:42:08 +0900
+Subject: [PATCH 4/6] gemma4: register the 26B-A4B and 31B instruction-tuned
+ checkpoints
+
+The registry and ModelConfig had `gemma4_26b_a4b` and `gemma4_31b` but no
+`-it` variants, so the published Hugging Face ids `google/gemma-4-26B-A4B-it`
+and `google/gemma-4-31B-it` failed in `automodel.call_model_config` with
+"Function 'gemma4_26b_a4b_it' not found" (the E2B, E4B and 12B `-it` ids
+already resolve). The instruction-tuned checkpoints share the architecture
+of the base ones, so the new classmethods return the same configs, as
+`gemma4_12b_it` does.
+
+Test: the two ids join the automodel_test model list (config lookup and
+params module).
+---
+ tests/models/automodel_test.py |  2 ++
+ tunix/models/gemma4/config.py  | 14 ++++++++++++++
+ tunix/models/registry.py       | 16 ++++++++++++++++
+ 3 files changed, 32 insertions(+)
+
+diff --git a/tests/models/automodel_test.py b/tests/models/automodel_test.py
+index c0c57a085..23b1ba4a8 100644
+--- a/tests/models/automodel_test.py
++++ b/tests/models/automodel_test.py
+@@ -144,7 +144,9 @@ def _get_all_models_test_parameters():
+       dict(testcase_name="gemma-4-12b", model_name="gemma-4-12b"),
+       dict(testcase_name="gemma-4-12b-it", model_name="gemma-4-12b-it"),
+       dict(testcase_name="gemma-4-31b", model_name="gemma-4-31b"),
++      dict(testcase_name="gemma-4-31b-it", model_name="gemma-4-31b-it"),
+       dict(testcase_name="gemma-4-26b-a4b", model_name="gemma-4-26b-a4b"),
++      dict(testcase_name="gemma-4-26b-a4b-it", model_name="gemma-4-26b-a4b-it"),
+       dict(testcase_name="llama-3-70b", model_name="llama-3-70b"),
+       dict(testcase_name="llama-3.1-70b", model_name="llama-3.1-70b"),
+       dict(testcase_name="llama-3.1-405b", model_name="llama-3.1-405b"),
+diff --git a/tunix/models/gemma4/config.py b/tunix/models/gemma4/config.py
+index 8172e27c4..9f75d9d2d 100644
+--- a/tunix/models/gemma4/config.py
++++ b/tunix/models/gemma4/config.py
+@@ -388,6 +388,13 @@ class ModelConfig:
+         use_bidirectional_attention='vision',
+     )
+ 
++  @classmethod
++  def gemma4_31b_it(
++      cls,
++      sharding_config: ShardingConfig = ShardingConfig.get_default_sharding(),
++  ) -> 'ModelConfig':
++    return cls.gemma4_31b(sharding_config=sharding_config)
++
+   @classmethod
+   def gemma4_26b_a4b(
+       cls,
+@@ -432,6 +439,13 @@ class ModelConfig:
+     )
+ 
+ 
++  @classmethod
++  def gemma4_26b_a4b_it(
++      cls,
++      sharding_config: ShardingConfig = ShardingConfig.get_default_sharding(),
++  ) -> 'ModelConfig':
++    return cls.gemma4_26b_a4b(sharding_config=sharding_config)
++
+ K_MASK = -2.3819763e38
+ 
+ 
+diff --git a/tunix/models/registry.py b/tunix/models/registry.py
+index d91e2a9c2..1108f0f42 100644
+--- a/tunix/models/registry.py
++++ b/tunix/models/registry.py
+@@ -235,6 +235,14 @@ MODEL_CATALOG = (
+         model_config_id='gemma4_31b',
+         model_config_category='gemma4',
+     ),
++    naming.ModelNaming(
++        model_id='google/gemma-4-31b-it',
++        model_name='gemma-4-31b-it',
++        model_family='gemma4',
++        model_version='31b_it',
++        model_config_id='gemma4_31b_it',
++        model_config_category='gemma4',
++    ),
+     naming.ModelNaming(
+         model_id='google/gemma-4-26b-a4b',
+         model_name='gemma-4-26b-a4b',
+@@ -243,6 +251,14 @@ MODEL_CATALOG = (
+         model_config_id='gemma4_26b_a4b',
+         model_config_category='gemma4',
+     ),
++    naming.ModelNaming(
++        model_id='google/gemma-4-26b-a4b-it',
++        model_name='gemma-4-26b-a4b-it',
++        model_family='gemma4',
++        model_version='26b_a4b_it',
++        model_config_id='gemma4_26b_a4b_it',
++        model_config_category='gemma4',
++    ),
+     # Llama models.
+     naming.ModelNaming(
+         model_id='meta-llama/Meta-Llama-3-70B',
+-- 
+2.34.1
+

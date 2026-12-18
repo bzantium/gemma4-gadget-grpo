@@ -1,0 +1,179 @@
+From 2c0fc30d19d5f8b257c33342b3a90588f573bd14 Mon Sep 17 00:00:00 2001
+From: bzantium <19511788+bzantium@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 05:33:03 +0900
+Subject: [PATCH 3/6] vanilla_v2: optional fixed KV cache size per device
+
+rollout_vanilla_v2_hbm_utilization sizes the KV cache as the utilization cap
+minus the HBM in use when the engine starts. That figure differs a little from
+run to run, so the number of KV pages, a dimension of every compiled model step,
+differs too, and the persistent compilation cache never hits across runs (on a
+v5e-1 with Gemma 4 E2B: 19,561, 19,237, 19,884 and 20,084 pages in four runs,
+each step shape about 90 s to compile).
+
+rollout_vanilla_v2_device_size_gib, when positive, sets the per-device KV size
+directly and skips the utilization budget, so the shapes and cache keys stay
+the same across runs.
+---
+ .../constructor_goldens/rollout/base.json         |  1 +
+ .../constructor_goldens/rollout/gemma4.json       |  1 +
+ .../constructor_goldens/rollout/k8s.json          |  1 +
+ .../rollout/k8s_multihost.json                    |  1 +
+ .../constructor_goldens/rollout/lora.json         |  1 +
+ .../constructor_goldens/rollout/maxtext.json      |  1 +
+ .../rollout/vllm_engine_kwargs.json               |  1 +
+ tests/experimental/generate/utils_test.py         | 15 +++++++++++++++
+ tunix/common/configs.py                           |  8 ++++++++
+ tunix/experimental/generate/utils.py              |  8 ++++++--
+ 10 files changed, 36 insertions(+), 2 deletions(-)
+
+diff --git a/tests/deployment/nodes/test_data/constructor_goldens/rollout/base.json b/tests/deployment/nodes/test_data/constructor_goldens/rollout/base.json
+index baa803ccd..8cd608964 100644
+--- a/tests/deployment/nodes/test_data/constructor_goldens/rollout/base.json
++++ b/tests/deployment/nodes/test_data/constructor_goldens/rollout/base.json
+@@ -100,6 +100,7 @@
+             "__type__": "MappingConfig"
+           },
+           "rollout_vanilla_v2_chunked_prefill_length": 512,
++          "rollout_vanilla_v2_device_size_gib": 0.0,
+           "rollout_vanilla_v2_enable_prefix_caching": true,
+           "rollout_vanilla_v2_hbm_utilization": 0.2,
+           "rollout_vanilla_v2_host_size_gib": 0.0,
+diff --git a/tests/deployment/nodes/test_data/constructor_goldens/rollout/gemma4.json b/tests/deployment/nodes/test_data/constructor_goldens/rollout/gemma4.json
+index 7282e627b..276845b57 100644
+--- a/tests/deployment/nodes/test_data/constructor_goldens/rollout/gemma4.json
++++ b/tests/deployment/nodes/test_data/constructor_goldens/rollout/gemma4.json
+@@ -100,6 +100,7 @@
+             "__type__": "MappingConfig"
+           },
+           "rollout_vanilla_v2_chunked_prefill_length": 512,
++          "rollout_vanilla_v2_device_size_gib": 0.0,
+           "rollout_vanilla_v2_enable_prefix_caching": true,
+           "rollout_vanilla_v2_hbm_utilization": 0.2,
+           "rollout_vanilla_v2_host_size_gib": 0.0,
+diff --git a/tests/deployment/nodes/test_data/constructor_goldens/rollout/k8s.json b/tests/deployment/nodes/test_data/constructor_goldens/rollout/k8s.json
+index 7b5414247..d7219b577 100644
+--- a/tests/deployment/nodes/test_data/constructor_goldens/rollout/k8s.json
++++ b/tests/deployment/nodes/test_data/constructor_goldens/rollout/k8s.json
+@@ -102,6 +102,7 @@
+           "return_routed_experts": false,
+           "rollout_mapping_config": "<MappingConfig(**tunix.models.qwen3.mapping_vllm_jax.VLLM_JAX_MAPPING)>",
+           "rollout_vanilla_v2_chunked_prefill_length": 512,
++          "rollout_vanilla_v2_device_size_gib": 0.0,
+           "rollout_vanilla_v2_enable_prefix_caching": true,
+           "rollout_vanilla_v2_hbm_utilization": 0.2,
+           "rollout_vanilla_v2_host_size_gib": 0.0,
+diff --git a/tests/deployment/nodes/test_data/constructor_goldens/rollout/k8s_multihost.json b/tests/deployment/nodes/test_data/constructor_goldens/rollout/k8s_multihost.json
+index d16be3987..41b15a8f2 100644
+--- a/tests/deployment/nodes/test_data/constructor_goldens/rollout/k8s_multihost.json
++++ b/tests/deployment/nodes/test_data/constructor_goldens/rollout/k8s_multihost.json
+@@ -102,6 +102,7 @@
+           "return_routed_experts": false,
+           "rollout_mapping_config": "<MappingConfig(**tunix.models.qwen3.mapping_vllm_jax.VLLM_JAX_MAPPING)>",
+           "rollout_vanilla_v2_chunked_prefill_length": 512,
++          "rollout_vanilla_v2_device_size_gib": 0.0,
+           "rollout_vanilla_v2_enable_prefix_caching": true,
+           "rollout_vanilla_v2_hbm_utilization": 0.2,
+           "rollout_vanilla_v2_host_size_gib": 0.0,
+diff --git a/tests/deployment/nodes/test_data/constructor_goldens/rollout/lora.json b/tests/deployment/nodes/test_data/constructor_goldens/rollout/lora.json
+index d4689c867..4a0e1d6e6 100644
+--- a/tests/deployment/nodes/test_data/constructor_goldens/rollout/lora.json
++++ b/tests/deployment/nodes/test_data/constructor_goldens/rollout/lora.json
+@@ -98,6 +98,7 @@
+           "return_routed_experts": false,
+           "rollout_mapping_config": null,
+           "rollout_vanilla_v2_chunked_prefill_length": 512,
++          "rollout_vanilla_v2_device_size_gib": 0.0,
+           "rollout_vanilla_v2_enable_prefix_caching": true,
+           "rollout_vanilla_v2_hbm_utilization": 0.2,
+           "rollout_vanilla_v2_host_size_gib": 0.0,
+diff --git a/tests/deployment/nodes/test_data/constructor_goldens/rollout/maxtext.json b/tests/deployment/nodes/test_data/constructor_goldens/rollout/maxtext.json
+index 1a17b2592..9f1414d56 100644
+--- a/tests/deployment/nodes/test_data/constructor_goldens/rollout/maxtext.json
++++ b/tests/deployment/nodes/test_data/constructor_goldens/rollout/maxtext.json
+@@ -100,6 +100,7 @@
+             "__type__": "MappingConfig"
+           },
+           "rollout_vanilla_v2_chunked_prefill_length": 512,
++          "rollout_vanilla_v2_device_size_gib": 0.0,
+           "rollout_vanilla_v2_enable_prefix_caching": true,
+           "rollout_vanilla_v2_hbm_utilization": 0.2,
+           "rollout_vanilla_v2_host_size_gib": 0.0,
+diff --git a/tests/deployment/nodes/test_data/constructor_goldens/rollout/vllm_engine_kwargs.json b/tests/deployment/nodes/test_data/constructor_goldens/rollout/vllm_engine_kwargs.json
+index 6e0d71015..33dc7d29b 100644
+--- a/tests/deployment/nodes/test_data/constructor_goldens/rollout/vllm_engine_kwargs.json
++++ b/tests/deployment/nodes/test_data/constructor_goldens/rollout/vllm_engine_kwargs.json
+@@ -98,6 +98,7 @@
+           "return_routed_experts": true,
+           "rollout_mapping_config": null,
+           "rollout_vanilla_v2_chunked_prefill_length": 512,
++          "rollout_vanilla_v2_device_size_gib": 0.0,
+           "rollout_vanilla_v2_enable_prefix_caching": true,
+           "rollout_vanilla_v2_hbm_utilization": 0.2,
+           "rollout_vanilla_v2_host_size_gib": 0.0,
+diff --git a/tests/experimental/generate/utils_test.py b/tests/experimental/generate/utils_test.py
+index 573bacf58..ddbf9f7f7 100644
+--- a/tests/experimental/generate/utils_test.py
++++ b/tests/experimental/generate/utils_test.py
+@@ -582,6 +582,21 @@ class ConfigAndSamplingParamsTest(parameterized.TestCase):
+     self.assertEqual(cache_config.dtype, jnp.bfloat16)
+     self.assertIsNone(cache_config.max_window_pages)
+ 
++  def test_to_cache_config_fixed_device_size_skips_hbm_utilization(self):
++    mesh = _create_mesh((1,), ("tp",))
++    rollout_config = common_configs.RolloutConfig(
++        rollout_vanilla_v2_device_size_gib=5.25
++    )
++    with mock.patch.object(
++        utils, "resolve_max_device_size_gib"
++    ) as resolve:
++      cache_config = utils.to_cache_config(
++          rollout_config, jnp.bfloat16, mesh
++      )
++
++    resolve.assert_not_called()
++    self.assertEqual(cache_config.max_device_size_gib, 5.25)
++
+   def test_to_cache_config_splits_host_size_gib_across_dp_ranks(self):
+     cache_config = self._to_cache_config(
+         common_configs.RolloutConfig(rollout_vanilla_v2_host_size_gib=10.0),
+diff --git a/tunix/common/configs.py b/tunix/common/configs.py
+index ff8f68ad3..ac33b38d0 100644
+--- a/tunix/common/configs.py
++++ b/tunix/common/configs.py
+@@ -427,6 +427,14 @@ class RolloutConfig:
+   # Allocated HBM fraction for the rollout engine, in (0, 1].
+   rollout_vanilla_v2_hbm_utilization: float = 0.2
+ 
++  # If positive, the KV cache size per device in GiB, used instead of
++  # `rollout_vanilla_v2_hbm_utilization`. The utilization budget subtracts the
++  # HBM in use when the engine starts, which differs a little from run to run,
++  # so the number of KV pages (a dimension of every compiled step) changes and
++  # the persistent compilation cache never hits. A fixed size keeps the shapes,
++  # and so the cache keys, the same across runs.
++  rollout_vanilla_v2_device_size_gib: float = 0.0
++
+   # The maximum number of GiB of KV cache to allocate on the host.
+   rollout_vanilla_v2_host_size_gib: float = 0.0
+ 
+diff --git a/tunix/experimental/generate/utils.py b/tunix/experimental/generate/utils.py
+index df1223cc4..02bff911c 100644
+--- a/tunix/experimental/generate/utils.py
++++ b/tunix/experimental/generate/utils.py
+@@ -176,8 +176,12 @@ def to_cache_config(
+       )
+ 
+   return configs.CacheConfig(
+-      max_device_size_gib=resolve_max_device_size_gib(
+-          rollout_config.rollout_vanilla_v2_hbm_utilization, mesh
++      max_device_size_gib=(
++          rollout_config.rollout_vanilla_v2_device_size_gib
++          if rollout_config.rollout_vanilla_v2_device_size_gib > 0
++          else resolve_max_device_size_gib(
++              rollout_config.rollout_vanilla_v2_hbm_utilization, mesh
++          )
+       ),
+       max_host_size_gib=(
+           rollout_config.rollout_vanilla_v2_host_size_gib / len(dp_ranks(mesh))
+-- 
+2.34.1
+

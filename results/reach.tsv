@@ -1,0 +1,21 @@
+run	split	goals	goals_solved	new_vs_pre_RL_pool	source
+base	seeds	27	9	-	v6e8-2026-12-18/eval_base_heldout/episodes.jsonl
+base	C	45	18	-	v6e8-2026-12-18/eval_base_heldout/episodes.jsonl
+SFT step 50	seeds	27	26	-	v6e8-2026-12-18/eval_sft2s50_heldout/episodes.jsonl
+SFT step 50	C	45	19	-	v6e8-2026-12-18/eval_sft2s50_heldout/episodes.jsonl
+SFT step 100	seeds	27	24	-	v6e8-2026-12-18/eval_sft2s100_heldout/episodes.jsonl
+SFT step 100	C	45	11	-	v6e8-2026-12-18/eval_sft2s100_heldout/episodes.jsonl
+SFT end	seeds	27	26	-	v6e8-2026-12-18/eval_sft2_heldout/episodes.jsonl
+SFT end	C	45	17	-	v6e8-2026-12-18/eval_sft2_heldout/episodes.jsonl
+GRPO step 50 (picked)	seeds	27	27	0	v6e8-2026-12-18/eval_grpo1s50_heldout/episodes.jsonl
+GRPO step 50 (picked)	C	45	26	1	v6e8-2026-12-18/eval_grpo1s50_heldout/episodes.jsonl
+GRPO step 100	seeds	27	21	0	v6e8-2026-12-18/eval_grpo1s100_heldout/episodes.jsonl
+GRPO step 100	C	45	18	0	v6e8-2026-12-18/eval_grpo1s100_heldout/episodes.jsonl
+GRPO-2 step 30	seeds	27	26	0	v6e8-2026-12-18/eval_grpo2s30_heldout/episodes.jsonl
+GRPO-2 step 30	C	45	33	4	v6e8-2026-12-18/eval_grpo2s30_heldout/episodes.jsonl
+GRPO-2 step 50	seeds	27	27	0	v6e8-2026-12-18/eval_grpo2s50_heldout/episodes.jsonl
+GRPO-2 step 50	C	45	30	3	v6e8-2026-12-18/eval_grpo2s50_heldout/episodes.jsonl
+GRPO-2 step 60	seeds	27	25	0	v6e8-2026-12-18/eval_grpo2s60_heldout/episodes.jsonl
+GRPO-2 step 60	C	45	27	2	v6e8-2026-12-18/eval_grpo2s60_heldout/episodes.jsonl
+pre-RL pool (base + SFT, 32 per goal)	seeds	27	27	-	pooled
+pre-RL pool (base + SFT, 32 per goal)	C	45	33	-	pooled

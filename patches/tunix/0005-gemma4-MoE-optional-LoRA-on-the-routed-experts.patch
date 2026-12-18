@@ -1,0 +1,281 @@
+From 2b3f5f31fdb69af68207569fab041c1de8e71acf Mon Sep 17 00:00:00 2001
+From: bzantium <19511788+bzantium@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 05:56:02 +0900
+Subject: [PATCH 5/6] gemma4 MoE: optional LoRA on the routed experts
+
+qwix's LoRA provider adapts `dot_general` and `einsum` calls, but the Gemma 4
+MoE block runs its experts through `jax.lax.ragged_dot`, so a qwix LoRA
+model trains attention and the dense MLP only. In Gemma 4 26B-A4B the
+experts hold most of the weights (128 experts x 30 layers).
+
+`moe.apply_expert_lora(model, rank, alpha, rngs=...)` adds per-expert
+low-rank factors to every `MoERagged` after loading, as `nnx.LoRAParam`
+like qwix's, so LoRA training, LoRA-only checkpoints and weight sync pick
+them up unchanged:
+
+  gate/up: x W_e + (alpha / r) (x A_e) B_e,  A_e: [embed, r], B_e: [r, 2, f]
+  down:    h V_e + (alpha / r) (h C_e) D_e,  C_e: [f, r],     D_e: [r, embed]
+
+Both products are two more `ragged_dot` calls on the expert-sorted tokens.
+B and D start at zero, so the output is unchanged until the first update.
+Each factor is sharded like the axes it shares with the adapted weight
+(experts, embed, f), so on a tensor-parallel mesh the adapters and their
+optimizer state are split as well. Without the factors the block runs as
+before.
+
+Tests: zero B/D keep the output; with nonzero B/D the block equals the
+base block with each expert merged as W + scale * A B; gradients reach
+exactly the four factors.
+---
+ tests/models/gemma4/moe_test.py |  57 ++++++++++++-
+ tunix/models/gemma4/moe.py      | 139 ++++++++++++++++++++++++++++++++
+ 2 files changed, 195 insertions(+), 1 deletion(-)
+
+diff --git a/tests/models/gemma4/moe_test.py b/tests/models/gemma4/moe_test.py
+index a53f30036..2feb9dee3 100644
+--- a/tests/models/gemma4/moe_test.py
++++ b/tests/models/gemma4/moe_test.py
+@@ -12,7 +12,7 @@
+ # See the License for the specific language governing permissions and
+ # limitations under the License.
+ 
+-"""Tests for router replay and router freezing in the Gemma 4 MoE block."""
++"""Tests for router replay, router freezing and expert LoRA in the Gemma 4 MoE block."""
+ 
+ import dataclasses
+ 
+@@ -124,5 +124,60 @@ class MoERouterTest(parameterized.TestCase):
+     np.testing.assert_allclose(in_froz, in_train, rtol=1e-6, atol=1e-6)
+ 
+ 
++class ExpertLoraTest(absltest.TestCase):
++
++  def test_zero_b_keeps_output_and_lora_matches_merged_experts(self):
++    module = _module()
++    x = jax.random.normal(jax.random.key(4), (2, 5, _EMBED_DIM))
++    base_out = module(x)
++
++    self.assertEqual(
++        moe.apply_expert_lora(module, rank=3, alpha=6.0, rngs=nnx.Rngs(5)), 1
++    )
++    lora = nnx.state(module, nnx.LoRAParam)
++    self.assertLen(jax.tree.leaves(lora), 4)
++    np.testing.assert_allclose(module(x), base_out, rtol=1e-6, atol=1e-6)
++
++    # Nonzero B and D: the output equals the base block with each expert's
++    # weights merged as W + scale * A B.
++    module.gating_lora_b.value = 0.3 * jax.random.normal(
++        jax.random.key(6), module.gating_lora_b.value.shape
++    )
++    module.linear_lora_b.value = 0.3 * jax.random.normal(
++        jax.random.key(7), module.linear_lora_b.value.shape
++    )
++    out = module(x)
++    scale = 6.0 / 3
++    merged = _module()
++    # [E, d, r] @ [E, r, 2, f] -> [E, 2, f, d], the gating_einsum layout.
++    merged.gating_einsum.value = module.gating_einsum.value + scale * jnp.einsum(
++        'edr,erjf->ejfd',
++        module.gating_lora_a.value,
++        module.gating_lora_b.value,
++    )
++    merged.linear.value = module.linear.value + scale * jnp.einsum(
++        'efr,erd->efd', module.linear_lora_a.value, module.linear_lora_b.value
++    )
++    self.assertGreater(float(jnp.abs(out - base_out).max()), 1e-3)
++    np.testing.assert_allclose(out, merged(x), rtol=2e-5, atol=2e-5)
++
++  def test_only_lora_params_get_gradients_through_experts(self):
++    module = _module()
++    moe.apply_expert_lora(module, rank=2, alpha=2.0, rngs=nnx.Rngs(8))
++    module.gating_lora_b.value = jnp.full_like(module.gating_lora_b.value, 0.1)
++    module.linear_lora_b.value = jnp.full_like(module.linear_lora_b.value, 0.1)
++    x = jax.random.normal(jax.random.key(9), (2, 3, _EMBED_DIM))
++    grads = nnx.grad(
++        lambda m: jnp.sum(m(x) ** 2), argnums=nnx.DiffState(0, nnx.LoRAParam)
++    )(module)
++    leaves = jax.tree_util.tree_flatten_with_path(grads)[0]
++    self.assertEqual(
++        sorted(jax.tree_util.keystr(p).split("'")[1] for p, _ in leaves),
++        ['gating_lora_a', 'gating_lora_b', 'linear_lora_a', 'linear_lora_b'],
++    )
++    for p, g in leaves:
++      self.assertTrue(np.any(np.asarray(g) != 0), jax.tree_util.keystr(p))
++
++
+ if __name__ == '__main__':
+   absltest.main()
+diff --git a/tunix/models/gemma4/moe.py b/tunix/models/gemma4/moe.py
+index 6c3982840..30fb381af 100644
+--- a/tunix/models/gemma4/moe.py
++++ b/tunix/models/gemma4/moe.py
+@@ -91,6 +91,109 @@ def _expert_collect(
+   return xs_reshaped
+ 
+ 
++def _has_expert_lora(module: nnx.Module) -> bool:
++  return getattr(module, 'gating_lora_a', None) is not None
++
++
++def _placed(value: jax.Array, like: jax.Array, spec) -> jax.Array:
++  """Puts `value` on the mesh of `like` (a loaded weight) with `spec`, if any."""
++  sharding = getattr(like, 'sharding', None)
++  if isinstance(sharding, jax.sharding.NamedSharding):
++    return jax.device_put(
++        value, jax.sharding.NamedSharding(sharding.mesh, spec)
++    )
++  return value
++
++
++def apply_expert_lora(
++    model: nnx.Module,
++    rank: int,
++    alpha: float,
++    *,
++    rngs: nnx.Rngs,
++    dtype: jnp.dtype | None = None,
++) -> int:
++  """Adds LoRA adapters to the routed experts of every `MoERagged` in `model`.
++
++  The experts run through `jax.lax.ragged_dot`, which qwix's LoRA provider
++  does not intercept (it adapts `dot_general` and `einsum`), so qwix leaves
++  them frozen. This adds per-expert low-rank factors to both expert weights,
++  as `nnx.LoRAParam` like qwix's, so LoRA training, LoRA-only checkpoints and
++  LoRA weight sync treat them the same way:
++
++    gate/up:  x W_e + scale * (x A_e) B_e,  A_e: [embed, r],  B_e: [r, 2, f]
++    down:     h V_e + scale * (h C_e) D_e,  C_e: [f, r],      D_e: [r, embed]
++
++  with `scale = alpha / rank`. A and C start random (scaled by
++  1/sqrt(fan_in)), B and D at zero, so the model's output is unchanged until
++  the first update. Each factor is sharded like the axes it shares with the
++  weight it adapts (experts, embed, f), so on a tensor-parallel mesh the
++  adapters and their optimizer state are split too. Call it after the
++  weights are loaded.
++
++  Args:
++    model: Module containing `MoERagged` blocks.
++    rank: LoRA rank.
++    alpha: LoRA alpha.
++    rngs: Random generators for the A factors.
++    dtype: Factor dtype; defaults to the adapted weight's dtype.
++
++  Returns:
++    The number of `MoERagged` blocks adapted.
++  """
++  n = 0
++  for _, module in nnx.iter_modules(model):
++    if not isinstance(module, MoERagged):
++      continue
++    shd = module.config.shd_config
++    # Factors follow the axes of the weight they adapt: gate/up is sharded
++    # [experts, -, -, embed] and down [experts, f, -].
++    e_axis, emb_axis = shd.exp_weight_edf[0], shd.exp_weight_edf[3]
++    f_axis = shd.exp_weight_efd[1]
++    gate = module.gating_einsum.value
++    lin = module.linear.value
++    gdt = dtype or gate.dtype
++    ldt = dtype or lin.dtype
++    num_e, d, f = module.num_experts, module.features, module.hidden_dim
++    module.gating_lora_a = nnx.LoRAParam(
++        _placed(
++            jax.random.normal(rngs.params(), (num_e, d, rank), gdt)
++            / jnp.sqrt(jnp.asarray(d, jnp.float32)).astype(gdt),
++            gate,
++            jax.sharding.PartitionSpec(e_axis, emb_axis, None),
++        ),
++        sharding=(e_axis, emb_axis, None),
++    )
++    module.gating_lora_b = nnx.LoRAParam(
++        _placed(
++            jnp.zeros((num_e, rank, 2, f), gdt),
++            gate,
++            jax.sharding.PartitionSpec(e_axis, None, None, f_axis),
++        ),
++        sharding=(e_axis, None, None, f_axis),
++    )
++    module.linear_lora_a = nnx.LoRAParam(
++        _placed(
++            jax.random.normal(rngs.params(), (num_e, f, rank), ldt)
++            / jnp.sqrt(jnp.asarray(f, jnp.float32)).astype(ldt),
++            lin,
++            jax.sharding.PartitionSpec(e_axis, f_axis, None),
++        ),
++        sharding=(e_axis, f_axis, None),
++    )
++    module.linear_lora_b = nnx.LoRAParam(
++        _placed(
++            jnp.zeros((num_e, rank, d), ldt),
++            lin,
++            jax.sharding.PartitionSpec(e_axis, None, emb_axis),
++        ),
++        sharding=(e_axis, None, emb_axis),
++    )
++    module.expert_lora_scale = float(alpha) / float(rank)
++    n += 1
++  return n
++
++
+ class MoERagged(nnx.Module):
+   """Mixture of Experts using ragged_dot."""
+ 
+@@ -178,6 +281,16 @@ class MoERagged(nnx.Module):
+         w_gate.astype(self.config.dtype),
+         group_sizes=xs_tokens_per_expert,
+     )
++    if _has_expert_lora(self):
++      gate_out = gate_out + self._expert_lora_delta(
++          ragged_dot_fn,
++          sorted_xs,
++          self.gating_lora_a.value,
++          self.gating_lora_b.value.reshape(
++              self.num_experts, -1, 2 * self.hidden_dim
++          ),
++          xs_tokens_per_expert,
++      )
+     gate_out = gate_out.reshape(gate_out.shape[0], 2, self.hidden_dim)
+     x1 = gate_out[:, 0, :]
+     x2 = gate_out[:, 1, :]
+@@ -187,6 +300,14 @@ class MoERagged(nnx.Module):
+         self.linear.value.astype(self.config.dtype),
+         group_sizes=xs_tokens_per_expert,
+     )
++    if _has_expert_lora(self):
++      expert_outputs = expert_outputs + self._expert_lora_delta(
++          ragged_dot_fn,
++          activation,
++          self.linear_lora_a.value,
++          self.linear_lora_b.value,
++          xs_tokens_per_expert,
++      )
+ 
+     expert_indices = jnp.repeat(
+         jnp.arange(self.num_experts),
+@@ -210,6 +331,24 @@ class MoERagged(nnx.Module):
+     )
+     return out
+ 
++  def _expert_lora_delta(
++      self,
++      ragged_dot_fn,
++      xs: jax.Array,
++      lora_a: jax.Array,
++      lora_b: jax.Array,
++      group_sizes: jax.Array,
++  ) -> jax.Array:
++    """`scale * (x A_e) B_e` for tokens sorted by expert `e`."""
++    dtype = self.config.dtype
++    low_rank = ragged_dot_fn(
++        xs, lora_a.astype(dtype), group_sizes=group_sizes
++    )
++    delta = ragged_dot_fn(
++        low_rank, lora_b.astype(dtype), group_sizes=group_sizes
++    )
++    return delta * jnp.asarray(self.expert_lora_scale, delta.dtype)
++
+   def block(
+       self,
+       x: jax.Array,
+-- 
+2.34.1
+

@@ -1,0 +1,284 @@
+From 6520eb5e8a981ee6703f918a9a2aa94abcb93c46 Mon Sep 17 00:00:00 2001
+From: bzantium <19511788+bzantium@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 05:33:03 +0900
+Subject: [PATCH 2/6] rl_cluster: share a LoRA actor's weights with a colocated
+ vanilla_v2 rollout
+
+A LoRA actor with the `vanilla_v2` rollout always got
+`WeightPlacement.SEPARATE`: the rollout loads its own copy of the whole
+model, because swapping the single copy would donate the frozen base the
+reference model shares. On one 16 GB TPU v5e chip that second copy of
+Gemma 4 E2B (8.7 GB in bf16) does not fit.
+
+When the actor's params already have the shardings the rollout would give
+them (one device, or an actor mesh that matches the rollout's dp/tp
+layout), use `WeightPlacement.SHARED` instead: the rollout runs the
+actor's own arrays, LoRA applied in the forward pass, training releases
+only the KV cache, and `sync_weights` sends the LoRA params, which the
+model runner already accepts as a LoRA-only update. Other LoRA layouts
+keep SEPARATE.
+
+Sharing relies on the train step leaving the frozen base arrays in place
+(previous commit).
+
+With shared weights there is no `sync_weights` (the learners skip it when
+the actor and rollout share weights), so nothing told the engine its
+weights changed: prefix-cached KV computed under the previous policy was
+reused after the optimizer step. `update_actor` now discards the
+rollout's KV (`reinitialize_cache`: prefix cache cleared, requests in
+flight re-prefill) whenever the optimizer stepped and the placement is
+SHARED. That the reset makes generation use the new weights is covered by
+the existing `test_reinitialize_cache_discards_stale_kv_after_in_place_weight_change`
+(sampler and VanillaRollout).
+
+Test: `test_colocated_vanilla_v2_lora_on_one_device_shares_weights`, which
+also checks the KV reset after an update that steps the optimizer and no
+reset after one that does not.
+---
+ .../rollout/vanilla_rollout_test.py           | 29 ++++++
+ tests/rl/rl_cluster_test.py                   | 94 +++++++++++++++++++
+ tunix/rl/rl_cluster.py                        | 55 +++++++++--
+ 3 files changed, 172 insertions(+), 6 deletions(-)
+
+diff --git a/tests/experimental/rollout/vanilla_rollout_test.py b/tests/experimental/rollout/vanilla_rollout_test.py
+index d07616c48..34993b4ef 100644
+--- a/tests/experimental/rollout/vanilla_rollout_test.py
++++ b/tests/experimental/rollout/vanilla_rollout_test.py
+@@ -209,6 +209,35 @@ class VanillaRolloutTest(parameterized.TestCase):
+         _expected_tokens(list(range(1, 10)), offset=1.0),
+     )
+ 
++  @parameterized.parameters(False, True)
++  def test_shared_model_updated_by_its_owner_needs_cache_reset(
++      self, server_mode
++  ):
++    # The rollout runs the caller's module (RLEngine's SHARED placement): an
++    # optimizer step that updates that module (nnx.update) reaches the
++    # rollout, but its prefix cache still holds KV from the old weights
++    # until reinitialize_cache.
++    model = testing_utils.PagedSumTransformer()
++    rollout = self.make_rollout(server_mode, transformer=model)
++    prompt = [' '.join(str(i) for i in range(1, 10))]
++    before = rollout.generate(prompt, _rollout_config())
++    self.assertEqual(
++        before.tokens[0].tolist(), _expected_tokens(list(range(1, 10)))
++    )
++
++    nnx.update(
++        model,
++        nnx.variables(testing_utils.PagedSumTransformer(offset=1.0), nnx.Param),
++    )
++    self.assertEqual(rollout.model().offset.value, jnp.float32(1.0))
++    stale = rollout.generate(prompt, _rollout_config())
++    rollout.reinitialize_cache()
++    fresh = rollout.generate(prompt, _rollout_config())
++
++    expected = _expected_tokens(list(range(1, 10)), offset=1.0)
++    self.assertNotEqual(stale.tokens[0].tolist(), expected)
++    self.assertEqual(fresh.tokens[0].tolist(), expected)
++
+   @parameterized.parameters(0.0, -0.1, 1.5)
+   def test_invalid_rollout_hbm_utilization_raises(self, hbm_utilization):
+     with self.assertRaisesRegex(
+diff --git a/tests/rl/rl_cluster_test.py b/tests/rl/rl_cluster_test.py
+index b07f5df6c..33443fc31 100644
+--- a/tests/rl/rl_cluster_test.py
++++ b/tests/rl/rl_cluster_test.py
+@@ -1592,6 +1592,100 @@ class RlEngineTest(parameterized.TestCase):
+     self.assertTrue(all(not x.is_deleted() for x in ref_leaves))
+ 
+ 
++  def test_colocated_vanilla_v2_lora_on_one_device_shares_weights(self):
++    # On one device the actor's weights already have the rollout shardings,
++    # so a LoRA actor shares its arrays (frozen base and LoRA) with the
++    # rollout instead of loading a second copy.
++    actor_mesh = Mesh(np.array(jax.devices()[:1]).reshape(1, 1), ('fsdp', 'tp'))
++    vocab = tc.MockVocab()
++    ref_model = tc.ToyTransformer(
++        config=tc.ModelConfig(vocab_size=vocab.GetPieceSize()), rngs=nnx.Rngs(0)
++    )
++    lora_actor = tc.get_lora_model(
++        ref_model, module_path='.*query|.*key|.*value'
++    )
++    cluster_config = rl_engine_lib.ClusterConfig(
++        role_to_mesh={
++            rl_engine_lib.Role.ACTOR: actor_mesh,
++            rl_engine_lib.Role.REFERENCE: actor_mesh,
++            rl_engine_lib.Role.ROLLOUT: actor_mesh,
++        },
++        rollout_engine='vanilla_v2',
++        offload_to_cpu=False,
++        training_config=rl_engine_lib.RLTrainingConfig(
++            actor_optimizer=optax.sgd(1e-3),
++            eval_every_n_steps=1,
++            max_steps=10,
++        ),
++        rollout_config=base_rollout.RolloutConfig(
++            max_tokens_to_generate=10,
++            max_prompt_length=256,
++            kv_cache_size=1024,
++            data_type=jnp.float32,
++        ),
++    )
++    with mock.patch.object(
++        rl_engine_lib.vanilla_rollout_v2,
++        'VanillaRollout',
++        autospec=True,
++    ) as mock_vanilla_cls:
++      rollout_instance = mock_vanilla_cls.return_value
++      mock_vanilla_cls.side_effect = (
++          lambda rollout_actor, *a, **kw: setattr(
++              rollout_instance.model, 'return_value', rollout_actor
++          )
++          or rollout_instance
++      )
++      rl_engine = rl_engine_lib.RLEngine(
++          actor=lora_actor,
++          reference=ref_model,
++          tokenizer=vocab,
++          cluster_config=cluster_config,
++      )
++
++    self.assertIs(
++        rl_engine._weight_placement, rl_engine_lib.WeightPlacement.SHARED
++    )
++    actor_leaves = jax.tree.leaves(
++        nnx.state(rl_engine.actor_trainer.model, nnx.Param)
++    )
++    rollout_leaves = jax.tree.leaves(
++        nnx.state(rollout_instance.model.return_value, nnx.Param)
++    )
++    self.assertLen(rollout_leaves, len(actor_leaves))
++    for actor_leaf, rollout_leaf in zip(actor_leaves, rollout_leaves):
++      self.assertIs(actor_leaf, rollout_leaf)
++
++    # No sync_weights runs with shared weights, so the engine's cached KV
++    # (prefix cache, requests in flight) must be discarded whenever an
++    # optimizer step changes them, and only then.
++    def train(steps):
++      def fake_train(*args, **kwargs):
++        del args, kwargs
++        rl_engine.actor_trainer._train_steps += steps
++      return fake_train
++
++    with mock.patch.object(
++        rl_engine.actor_trainer, 'train', side_effect=train(0)
++    ):
++      rl_engine.update_actor([], None, release_rollout=False)
++    rollout_instance.reinitialize_cache.assert_not_called()
++    with mock.patch.object(
++        rl_engine.actor_trainer, 'train', side_effect=train(1)
++    ):
++      rl_engine.update_actor([], None, release_rollout=False)
++    rollout_instance.reinitialize_cache.assert_called_once_with()
++
++    # Training releases only the KV cache; the weights stay.
++    rl_engine.release_rollout_for_training()
++    rollout_instance.release_for_training.assert_called_once_with(
++        free_weights=False, src_state=None
++    )
++    ref_leaves = jax.tree.leaves(
++        nnx.state(rl_engine.inference_worker.get_model('reference'), nnx.Param)
++    )
++    self.assertTrue(all(not x.is_deleted() for x in ref_leaves))
++
+ class RlEngineTokenInputTest(parameterized.TestCase):
+   """Explicit token rows through RLEngine.generate and VllmRollout.generate."""
+ 
+diff --git a/tunix/rl/rl_cluster.py b/tunix/rl/rl_cluster.py
+index 5be58c1d8..86f058abf 100644
+--- a/tunix/rl/rl_cluster.py
++++ b/tunix/rl/rl_cluster.py
+@@ -605,7 +605,8 @@ class RLEngine:
+     rollout shards weights differently from the actor (replicated over `'dp'`,
+     sharded over `'tp'`), so it swaps a single copy with the actor, or keeps
+     its own copy when weights are offloaded to the host or LoRA shares frozen
+-    base weights with the reference model.
++    base weights with the reference model. A LoRA actor whose weights already
++    have the rollout shardings shares them with the rollout instead.
+ 
+     Args:
+       actor: The actor model.
+@@ -635,11 +636,15 @@ class RLEngine:
+               == set(rollout_mesh.devices.flatten().tolist())
+           )
+       )
+-      if (
+-          not same_devices
+-          or self.cluster_config.offload_to_cpu
+-          or sft_utils.is_lora_enabled(actor)
+-      ):
++      if not same_devices or self.cluster_config.offload_to_cpu:
++        return WeightPlacement.SEPARATE
++      if sft_utils.is_lora_enabled(actor):
++        # Swapping would donate the frozen base the reference shares. When
++        # the actor's weights already have the rollout's shardings (e.g. one
++        # device, or a rollout mesh matching the actor's), the rollout runs
++        # the actor's own arrays, LoRA applied in the forward pass.
++        if self._has_vanilla_v2_rollout_shardings(actor):
++          return WeightPlacement.SHARED
+         return WeightPlacement.SEPARATE
+       return WeightPlacement.SWAPPED
+     return (
+@@ -648,6 +653,26 @@ class RLEngine:
+         else WeightPlacement.SEPARATE
+     )
+ 
++  def _has_vanilla_v2_rollout_shardings(self, actor: nnx.Module) -> bool:
++    """Returns whether `actor`'s params already have the vanilla_v2 rollout shardings."""
++    rollout_mesh = self._create_vanilla_v2_sharding_mesh()
++    if rollout_mesh.empty:
++      return False
++    params = nnx.state(actor, nnx.Param)
++    rollout_shardings = reshard.get_shardings_on_mesh(
++        params, rollout_mesh, self._default_memory_kind
++    )
++    return all(
++        jax.tree.leaves(
++            jax.tree.map(
++                lambda x, sharding: isinstance(x, jax.Array)
++                and x.sharding.is_equivalent_to(sharding, x.ndim),
++                params,
++                rollout_shardings,
++            )
++        )
++    )
++
+   def _restore_resharded_rollout_weights(self) -> None:
+     """Reshards shared weights from `actor_trainer.model` back to `rollout` in place."""
+     self._anchor_policy_state = rl_utils.put_params_on_memory_kind(
+@@ -1554,6 +1579,7 @@ class RLEngine:
+     if release_rollout:
+       self.release_rollout_for_training()
+ 
++    train_steps_before = self.actor_trainer.train_steps
+     with _profile_scope(
+         self, Role.ACTOR, future_output=self.actor_trainer.model
+     ):
+@@ -1562,6 +1588,23 @@ class RLEngine:
+         with self._perf.span_group("actor_training"):
+           self.actor_trainer.train(train_ds, eval_ds, skip_jit)
+         self._maybe_offload_model_to_cpu(self.actor_trainer.model, Role.ACTOR)
++    if self.actor_trainer.train_steps != train_steps_before:
++      self._on_actor_weights_changed()
++
++  def _on_actor_weights_changed(self) -> None:
++    """Discards rollout KV computed with weights the optimizer just replaced.
++
++    With `WeightPlacement.SHARED` the rollout runs the actor's own arrays, so
++    there is no `sync_weights` (learners skip it when the models share
++    weights) and nothing else tells the engine its weights changed: cached
++    prefixes (and the KV of any request in flight) would still hold keys and
++    values from the previous policy. Requests in flight re-prefill.
++    """
++    if self._weight_placement is not WeightPlacement.SHARED:
++      return
++    reinitialize_cache = getattr(self.rollout, "reinitialize_cache", None)
++    if reinitialize_cache is not None and not self._rollout_released_for_training:
++      reinitialize_cache()
+ 
+   def eval_actor(self, eval_ds: Any) -> Any:
+     """Runs an explicit actor evaluation phase."""
+-- 
+2.34.1
+

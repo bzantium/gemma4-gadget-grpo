@@ -1,0 +1,11 @@
+run	A5	B4	D3	C1	C2	C3	C4	C5	source
+base	19.4	1.4	0.0	2.8	5.6	0.0	12.5	0.0	v6e8-2026-12-18/eval_base_heldout/episodes.jsonl
+SFT step 50	22.2	13.9	23.6	6.9	6.9	4.2	6.9	0.0	v6e8-2026-12-18/eval_sft2s50_heldout/episodes.jsonl
+SFT step 100	22.2	23.6	11.1	1.4	2.8	1.4	4.2	0.0	v6e8-2026-12-18/eval_sft2s100_heldout/episodes.jsonl
+SFT end	30.6	33.3	9.7	4.2	0.0	2.8	8.3	0.0	v6e8-2026-12-18/eval_sft2_heldout/episodes.jsonl
+GRPO step 50 (picked)	88.9	34.7	34.7	5.6	8.3	0.0	22.2	0.0	v6e8-2026-12-18/eval_grpo1s50_heldout/episodes.jsonl
+GRPO step 100	59.7	94.4	4.2	0.0	0.0	0.0	19.4	0.0	v6e8-2026-12-18/eval_grpo1s100_heldout/episodes.jsonl
+GRPO-2 step 30	97.2	83.3	20.8	30.6	26.4	1.4	29.2	0.0	v6e8-2026-12-18/eval_grpo2s30_heldout/episodes.jsonl
+GRPO-2 step 50	90.3	88.9	26.4	19.4	18.1	0.0	25.0	0.0	v6e8-2026-12-18/eval_grpo2s50_heldout/episodes.jsonl
+GRPO-2 step 60	100.0	93.1	1.4	15.3	22.2	0.0	19.4	0.0	v6e8-2026-12-18/eval_grpo2s60_heldout/episodes.jsonl
+Gemini Flash	50.0	8.3	27.8	77.8	63.9	51.4	79.2	38.9	gemini-2026-12-18/flash_turn1.scored.jsonl

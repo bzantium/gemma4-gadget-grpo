@@ -1,0 +1,11 @@
+{"verdicts":[
+{"idx":0,"real":true,"severity":"high","where":"body","reason":"heldout_table grpo2 C 30.3/25.0/20.8; validity grpo2-30 C success|valid 22.5; rule at 04:25Z after 04:20Z grpo1-50 eval. Pick stands; promise, H3, H6, 'A new family' reworded; say when the rule was written."},
+{"idx":1,"real":true,"severity":"medium","where":"body","reason":"Paired diff recomputed: C at grpo1-50 +5.0 (SE 1.8); seeds at grpo1-50 +2.1 (SE 2.8); grpo2-30 -5.8 (2.1), grpo2-50 -5.2 (1.7); SFT2 -5.7 (3.6, weaker than claimed)."},
+{"idx":2,"real":true,"severity":"medium","where":"repo","reason":"3 seed tasks and 5 C tasks; goal SE is within-task noise; B4 = B1 text + red strip, lowest of the three at the pick so not inflating."},
+{"idx":3,"real":true,"severity":"medium","where":"body","reason":"pass@k recomputed; seeds GRPO sharpened what SFT reached (2-turn pass@8 96.3 to 100); C coverage grew (37.8 to 57.8, grpo2-30 73.3)."},
+{"idx":4,"real":true,"severity":"low","where":"repo","reason":"Fair question but a side comparison; prompt already has one worked example; limitation sentence."},
+{"idx":5,"real":true,"severity":"medium","where":"repo","reason":"Realistic 2.2-2.5 h, USD 24-33; no decision rule written in advance; C already in E11's metric."},
+{"idx":6,"real":true,"severity":"low","where":"repo","reason":"No 2-turn Gemini driver; reuse turn-1 texts, pay turn 2 only, about USD 4-5."},
+{"idx":7,"real":false,"severity":"low","where":"repo","reason":"E12 is cheap and answers the confound behind the second-turn reading (Gemma vs the feedback text); keep it, limitation sentence if refused."},
+{"idx":8,"real":true,"severity":"low","where":"body","reason":"Trim to 350-400 words; keep the T2 beat and grpo2 points in G2 (thinned to 30 and 60), since grpo2-30 has the higher C."}
+],"refuted":1,"unverified":0}

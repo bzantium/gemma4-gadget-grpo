@@ -1,0 +1,88 @@
+<bos><|turn>user
+You design gadgets for a 2D physics simulator. Gravity pulls down.
+World: x runs from 0 (left wall) to 5 (right wall); y runs from 0.4 (top of the floor) to 5 (ceiling). Units are meters.
+Angles are in degrees, counter-clockwise is positive (0 = pointing right, 90 = pointing up).
+The simulation runs for 10 seconds. Every motor runs the whole time; every thruster fires the whole time.
+The goal is reached when a green object touches a blue object. If a green object touches a red object first, the attempt fails.
+You cannot move or change the scene objects, but joints and thrusters may attach to movable scene objects by their id.
+
+Design format (JSON):
+{
+  "parts": [   // new objects you add
+    {"id": "name", "shape": "box", "x": centre x, "y": centre y, "w": width, "h": height, "angle": degrees, "fixed": true or false},
+    {"id": "name", "shape": "ball", "x": centre x, "y": centre y, "r": radius, "fixed": true or false}
+  ],
+  "joints": [  // a hinge pin that connects two parts (yours or scene objects) at world point (x, y)
+    {"a": "part id", "b": "part id", "x": pin x, "y": pin y, "motor": "cw" or "ccw" or "none", "speed": 0.1 to 3}
+  ],
+  "thrusters": [  // a rocket attached to a movable part at world point (x, y), pushing that part toward push_angle
+    {"part": "part id", "x": x, "y": y, "push_angle": degrees, "power": 0.1 to 3}
+  ]
+}
+Notes:
+- "fixed": true parts never move (use them for ramps, walls, shelves, hinge posts). "fixed": false parts fall and collide.
+- A motor turns part b relative to part a: "cw" = clockwise, "ccw" = counter-clockwise. A wheel on the left or right side of a vehicle that turns "cw" drives the vehicle to the right.
+- Parts must stay inside the world and must not overlap scene objects or each other, unless the two are joined by a joint.
+- Sizes: w and h from 0.05 to 4.5, r from 0.05 to 1.0. Ramps are thin rotated boxes.
+
+Example task.
+Goal: The green ball rests on the floor. Push it right onto the blue tile.
+Scene objects:
+- id "ball": GREEN movable ball at x=1.5, y=0.6, r=0.2
+- id "goal": BLUE fixed box at x=4.3, y=0.45, w=1.0, h=0.1
+You may add at most 2 boxes, 1 balls, 1 joints and 0 thrusters.
+Example answer (A hammer hangs from a fixed post. Its motor turns it counter-clockwise, so the lower end swings to the right and hits the ball toward the blue tile.):
+{
+ "parts": [
+  {
+   "id": "post",
+   "shape": "box",
+   "x": 0.9,
+   "y": 1.8,
+   "w": 0.1,
+   "h": 0.1,
+   "fixed": true
+  },
+  {
+   "id": "hammer",
+   "shape": "box",
+   "x": 0.9,
+   "y": 1.15,
+   "w": 0.2,
+   "h": 1.2,
+   "fixed": false
+  }
+ ],
+ "joints": [
+  {
+   "a": "post",
+   "b": "hammer",
+   "x": 0.9,
+   "y": 1.8,
+   "motor": "ccw",
+   "speed": 1.0
+  }
+ ],
+ "thrusters": []
+}
+
+Now your task.
+Goal: The green ball falls from the top right. Get it onto the blue tile on the floor at the left.
+Scene objects:
+- id "ball": GREEN movable ball at x=4.55, y=4.6, r=0.2
+- id "goal": BLUE fixed box at x=0.7, y=0.45, w=1.0, h=0.1
+You may add at most 3 boxes, 1 balls, 0 joints and 0 thrusters.
+Think about which gadget would work, then answer with one JSON design in a ```json block.<turn|>
+<|turn>model
+<|channel>thought
+<channel|>Plan: use a fixed plank from (2.78, 2.90) down to (2.24, 1.18); a loose ball of radius 0.21 dropped from (4.63, 3.17). This moves the green 'ball' onto the blue goal.
+```json
+{
+ "parts": [
+  {"id": "plank1", "shape": "box", "x": 2.513, "y": 2.044, "w": 1.802, "h": 0.1, "angle": 72.455, "fixed": true},
+  {"id": "rock2", "shape": "ball", "x": 4.632, "y": 3.173, "r": 0.215, "fixed": false}
+ ],
+ "joints": [],
+ "thrusters": []
+}
+```<turn|>

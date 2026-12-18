@@ -1,0 +1,8 @@
+{"verdicts":[
+{"idx":0,"real":true,"severity":"medium","where":"body","reason":"reach.tsv counts goals, not designs; seeds pool 27/27 cannot show widening; GRPO-2 step 30 found 4 new C goals, so the ending overreached."},
+{"idx":1,"real":true,"severity":"low","where":"body","reason":"Counts right; on first designs that ran, base +4.9 (SE 2.7), SFT -0.1, pick +5.6 (SE 2.0), step 100 +4.8, GRPO-2 30 +1.1, so the draft's claim survives; one clause on what base's wins were."},
+{"idx":2,"real":true,"severity":"medium","where":"body","reason":"After step 50, 51 of 71 groups with spread were family D, yet D3 fell; in GRPO-2 D3 fell while tied share was 24-45%. Mechanism and 'when to stop' untested."},
+{"idx":3,"real":false,"severity":"low","where":"body","reason":"About three quarters of the C gain is more first answers that run; the second-turn edge is about the base level. 'Mostly format' holds."},
+{"idx":4,"real":true,"severity":"low","where":"body","reason":"One or two sentences on the Tunix agentic environment in the GRPO setup, code stays in the repo."},
+{"idx":5,"real":false,"severity":"low","where":"body","reason":"The brief's structure plans this one practical paragraph (budget 250 words); 110 words is under it."}
+]}

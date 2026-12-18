@@ -1,0 +1,21 @@
+run	split	turn1_valid_%	turn1_success_%	success_among_valid_%	source
+base	seeds	55.1	6.9	12.6	v6e8-2026-12-18/eval_base_heldout/episodes.jsonl
+base	C	35.0	4.2	11.9	v6e8-2026-12-18/eval_base_heldout/episodes.jsonl
+SFT step 50	seeds	63.4	19.9	31.4	v6e8-2026-12-18/eval_sft2s50_heldout/episodes.jsonl
+SFT step 50	C	60.0	5.0	8.3	v6e8-2026-12-18/eval_sft2s50_heldout/episodes.jsonl
+SFT step 100	seeds	64.8	19.0	29.3	v6e8-2026-12-18/eval_sft2s100_heldout/episodes.jsonl
+SFT step 100	C	56.7	1.9	3.4	v6e8-2026-12-18/eval_sft2s100_heldout/episodes.jsonl
+SFT end	seeds	75.0	24.5	32.7	v6e8-2026-12-18/eval_sft2_heldout/episodes.jsonl
+SFT end	C	67.5	3.1	4.5	v6e8-2026-12-18/eval_sft2_heldout/episodes.jsonl
+GRPO step 50 (picked)	seeds	99.5	52.8	53.0	v6e8-2026-12-18/eval_grpo1s50_heldout/episodes.jsonl
+GRPO step 50 (picked)	C	97.5	7.2	7.4	v6e8-2026-12-18/eval_grpo1s50_heldout/episodes.jsonl
+GRPO step 100	seeds	100.0	52.8	52.8	v6e8-2026-12-18/eval_grpo1s100_heldout/episodes.jsonl
+GRPO step 100	C	76.4	3.9	5.1	v6e8-2026-12-18/eval_grpo1s100_heldout/episodes.jsonl
+GRPO-2 step 30	seeds	98.1	67.1	68.4	v6e8-2026-12-18/eval_grpo2s30_heldout/episodes.jsonl
+GRPO-2 step 30	C	77.8	17.5	22.5	v6e8-2026-12-18/eval_grpo2s30_heldout/episodes.jsonl
+GRPO-2 step 50	seeds	97.7	68.5	70.1	v6e8-2026-12-18/eval_grpo2s50_heldout/episodes.jsonl
+GRPO-2 step 50	C	92.8	12.5	13.5	v6e8-2026-12-18/eval_grpo2s50_heldout/episodes.jsonl
+GRPO-2 step 60	seeds	98.6	64.8	65.7	v6e8-2026-12-18/eval_grpo2s60_heldout/episodes.jsonl
+GRPO-2 step 60	C	87.8	11.4	13.0	v6e8-2026-12-18/eval_grpo2s60_heldout/episodes.jsonl
+Gemini Flash	seeds	83.3	28.7	34.4	gemini-2026-12-18/flash_turn1.scored.jsonl
+Gemini Flash	C	89.7	62.2	69.3	gemini-2026-12-18/flash_turn1.scored.jsonl

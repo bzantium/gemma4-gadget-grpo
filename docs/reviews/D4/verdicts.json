@@ -1,0 +1,6 @@
+{"verdicts":[
+{"idx":0,"real":true,"severity":"medium","where":"body","reason":"B4 first try SFT end 33.3 vs GRPO-50 34.7 vs Flash 8.3; 99 B1 pairs in sft_v2; the B4 lead is SFT's."},
+{"idx":1,"real":true,"severity":"medium","where":"body","reason":"base C second-turn wins mostly after rejected designs, pick's all after designs that ran; 'brought back' claims more."},
+{"idx":2,"real":true,"severity":"medium","where":"body","reason":"GRPO step 100 (100 steps) C 9.7 vs GRPO-2 step 30 (80 steps) C 30.3: harder goals and dynamic sampling, not length."},
+{"idx":3,"real":true,"severity":"medium","where":"body","reason":"C first try +3.0 is format; the other +3.7 is second tries after designs that ran."}
+],"high_checked_directly":[{"claim":"journey alt '62 to 72'","real":true,"fix":"alt synced from plots.py"}]}

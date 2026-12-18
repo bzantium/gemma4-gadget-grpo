@@ -1,0 +1,8 @@
+eval_base_heldout        C     turn2 n=345 copied=0.0 t2succ=7.5 t1invalid=67.8 t2succ|t1invalid=7.3
+eval_base_heldout        seeds turn2 n=201 copied=0.0 t2succ=3.5 t1invalid=48.3 t2succ|t1invalid=5.2
+eval_sft2_heldout        C     turn2 n=349 copied=0.0 t2succ=3.2 t1invalid=33.5 t2succ|t1invalid=3.4
+eval_sft2_heldout        seeds turn2 n=163 copied=0.0 t2succ=15.3 t1invalid=33.1 t2succ|t1invalid=13.0
+eval_grpo1s50_heldout    C     turn2 n=334 copied=0.0 t2succ=11.7 t1invalid=2.7 t2succ|t1invalid=0.0
+eval_grpo1s50_heldout    seeds turn2 n=102 copied=0.0 t2succ=45.1 t1invalid=1.0 t2succ|t1invalid=0.0
+eval_grpo2s50_heldout    C     turn2 n=315 copied=0.0 t2succ=14.3 t1invalid=8.3 t2succ|t1invalid=3.8
+eval_grpo2s50_heldout    seeds turn2 n=68 copied=0.0 t2succ=23.5 t1invalid=7.4 t2succ|t1invalid=60.0

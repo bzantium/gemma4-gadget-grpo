@@ -1,0 +1,7 @@
+{"event": "start", "s": 6.55, "args": {"model_path": "google/gemma-4-26B-A4B-it", "model_config": "gemma4_26b_a4b_it", "data": "data/sft_v2.jsonl", "epochs": 2.0, "batch_size": 16, "max_len": 2048, "lr": 0.0001, "warmup": 20, "lora_rank": 16, "lora_alpha": 32.0, "lora_modules": ".*(q_einsum|kv_einsum|k_einsum|attn_vec_einsum|gate_proj|up_proj|down_proj)", "expert_lora_rank": 0, "expert_lora_alpha": 0.0, "mesh": "fsdp=1,tp=8", "remat": "decoder", "ckpt_dir": "", "save_every": 40, "export_at": "50,100", "stop_after_export": 1, "holdout": 64, "out_dir": "~/gadget/runs/sft2r", "seed": 0}, "devices": 8}
+{"event": "model_ready", "s": 26.08, "hbm_peak_gib": [6.24, 6.24, 6.24, 6.24, 6.24, 6.24, 6.24, 6.24]}
+{"event": "data", "s": 29.47, "pairs": 1688, "used": 1688, "too_long": 0, "train": 1624, "holdout": 64, "steps_per_epoch": 101, "max_steps": 202, "mean_answer_tokens": 263.2, "mean_prompt_tokens": 1134.8}
+{"event": "resume_point", "s": 29.91, "train_steps": 0}
+{"event": "adapter_export", "s": 225.88, "step": 50, "tensors": 360}
+{"event": "adapter_export", "s": 410.69, "step": 100, "tensors": 360}
+{"event": "stop_after_export", "s": 410.69, "step": 100}

@@ -1,0 +1,141 @@
+From 5dee4da664c73a68fa548b25239a63c4a274c4de Mon Sep 17 00:00:00 2001
+From: bzantium <19511788+bzantium@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 06:20:03 +0900
+Subject: [PATCH 6/6] rl_cluster: chunk the reference model's logps like the
+ actor's
+
+`RLTrainingConfig.compute_logps_chunk_size` computes log probabilities from
+the last hidden states in chunks of positions, so the `[batch, length,
+vocab]` logits never exist at once. The actor's loss and its anchored logps
+use it, but `RLEngine.get_ref_per_token_logps` went through
+`InferenceWorker.get_ref_per_token_logps`, which called
+`compute_per_token_logps` without `chunk_size`: with a KL term (beta > 0)
+the reference pass built the full logits. For Gemma 4 (262,144-token
+vocabulary) and one group of 8 sequences of 3,840 tokens that is 32 GB of
+fp32 logits (4 GB per chip with the vocabulary split over 8 chips, before
+the log-softmax temporaries); on CPU it showed up as a 2 GB jump for one
+1,856-token sequence.
+
+`InferenceWorker.get_ref_per_token_logps` takes `chunk_size` (default 0,
+unchanged behavior) and `RLEngine` passes the training config's value.
+
+Test: `test_ref_per_token_logps_uses_logps_chunk_size` checks that the
+reference pass receives the configured chunk size and that chunked and
+unchunked reference logps agree.
+---
+ tests/rl/rl_cluster_test.py            | 58 ++++++++++++++++++++++++++
+ tunix/rl/inference/inference_worker.py |  8 ++++
+ tunix/rl/rl_cluster.py                 |  1 +
+ 3 files changed, 67 insertions(+)
+
+diff --git a/tests/rl/rl_cluster_test.py b/tests/rl/rl_cluster_test.py
+index 33443fc31..38ea54080 100644
+--- a/tests/rl/rl_cluster_test.py
++++ b/tests/rl/rl_cluster_test.py
+@@ -953,6 +953,64 @@ class RlEngineTest(parameterized.TestCase):
+     self.assertTrue(invoked)
+     self.assertEqual(nn_partitioning.get_axis_rules(), ())
+ 
++  def test_ref_per_token_logps_uses_logps_chunk_size(self):
++    # The reference logps take the same chunked path as the actor's
++    # (`compute_logps_chunk_size`), not full [batch, length, vocab] logits.
++    mesh = Mesh(np.array(jax.devices()[:1]).reshape(1, 1), ('fsdp', 'tp'))
++    vocab = tc.MockVocab()
++    rl_engines = {}
++    for chunk_size in (0, 3):
++      cluster_config = rl_engine_lib.ClusterConfig(
++          role_to_mesh={
++              rl_engine_lib.Role.ACTOR: mesh,
++              rl_engine_lib.Role.REFERENCE: mesh,
++              rl_engine_lib.Role.ROLLOUT: mesh,
++          },
++          rollout_engine='vanilla',
++          offload_to_cpu=False,
++          training_config=rl_engine_lib.RLTrainingConfig(
++              actor_optimizer=optax.sgd(1e-3),
++              eval_every_n_steps=1,
++              max_steps=10,
++              compute_logps_chunk_size=chunk_size,
++          ),
++          rollout_config=base_rollout.RolloutConfig(
++              max_tokens_to_generate=10,
++              max_prompt_length=256,
++              kv_cache_size=1024,
++          ),
++      )
++      rl_engines[chunk_size] = rl_engine_lib.RLEngine(
++          actor=tc.ToyTransformer(
++              config=tc.ModelConfig(vocab_size=vocab.GetPieceSize()),
++              rngs=nnx.Rngs(0),
++          ),
++          reference=tc.ToyTransformer(
++              config=tc.ModelConfig(vocab_size=vocab.GetPieceSize()),
++              rngs=nnx.Rngs(1),
++          ),
++          tokenizer=vocab,
++          cluster_config=cluster_config,
++      )
++    prompt_tokens = jnp.array([[0, 5, 6, 7], [4, 5, 6, 7]], dtype=jnp.int32)
++    completion_tokens = jnp.array(
++        [[8, 9, 10, 11, 12, 1, 0], [8, 9, 1, 0, 0, 0, 0]], dtype=jnp.int32
++    )
++    compute = rl_engine_lib.inference_worker.common.compute_per_token_logps
++    outputs = {}
++    for chunk_size, rl_engine in rl_engines.items():
++      with mock.patch.object(
++          rl_engine_lib.inference_worker.common,
++          'compute_per_token_logps',
++          autospec=True,
++          side_effect=compute,
++      ) as spy:
++        outputs[chunk_size] = rl_engine.get_ref_per_token_logps(
++            prompt_tokens, completion_tokens, pad_id=0, eos_id=1
++        )
++      self.assertEqual(spy.call_args.kwargs['chunk_size'], chunk_size)
++    np.testing.assert_allclose(outputs[3], outputs[0], rtol=1e-5, atol=1e-5)
++
+   def test_generic_role_primitives_delegate_to_shorthands(self):
+     actor_mesh = Mesh(
+         np.array(jax.devices()[: self.device_count]).reshape(
+diff --git a/tunix/rl/inference/inference_worker.py b/tunix/rl/inference/inference_worker.py
+index 297484703..ac0b60e85 100644
+--- a/tunix/rl/inference/inference_worker.py
++++ b/tunix/rl/inference/inference_worker.py
+@@ -59,7 +59,14 @@ class InferenceWorker:
+       segment_ids: jax.Array | None = None,
+       segment_positions: jax.Array | None = None,
+       token_mask: jax.Array | None = None,
++      chunk_size: int = 0,
+   ) -> jax.Array:
++    """Per-token logps of the reference model.
++
++    `chunk_size` > 0 computes them from the last hidden states in chunks of
++    that many positions (`compute_per_token_logps`), never materializing the
++    full `[batch, length, vocab]` logits.
++    """
+     graphdef, state = self._model_states.get("reference")  # pyrefly: ignore[not-iterable]
+     if graphdef is None:
+       raise ValueError("Reference model is not available.")
+@@ -75,6 +82,7 @@ class InferenceWorker:
+         segment_ids=segment_ids,
+         segment_positions=segment_positions,
+         token_mask=token_mask,
++        chunk_size=chunk_size,
+     )
+ 
+   def get_values(
+diff --git a/tunix/rl/rl_cluster.py b/tunix/rl/rl_cluster.py
+index 86f058abf..6508749d3 100644
+--- a/tunix/rl/rl_cluster.py
++++ b/tunix/rl/rl_cluster.py
+@@ -1894,6 +1894,7 @@ class RLEngine:
+             pad_id,
+             eos_id,
+             temperature=temperature,
++            chunk_size=self.cluster_config.training_config.compute_logps_chunk_size,
+             **kwargs,
+         )
+ 
+-- 
+2.34.1
+

@@ -1,0 +1,44 @@
+{
+ "round": "R6",
+ "lenses": [
+  "reproduce",
+  "publish"
+ ],
+ "gaps": [
+  {
+   "lens": "reproduce",
+   "severity": "high",
+   "claim": "git am in the README tarball block fails without a git identity on a fresh VM",
+   "action": "README passes -c user.name/user.email (reviewer confirmed all six apply that way)",
+   "status": "fixed"
+  },
+  {
+   "lens": "reproduce",
+   "severity": "high",
+   "claim": "grpo2.sh phase 2 length depends on DEADLINE (UTC today) and SEED_BAR, not documented",
+   "action": "README explains SEED_BAR and DEADLINE and how to stop near step 60 (script kept byte-identical, hash in PROVENANCE)",
+   "status": "fixed"
+  },
+  {
+   "lens": "publish",
+   "severity": "medium",
+   "claim": "render dump still tracked after git mv into .cache",
+   "action": "git rm --cached; R5-11 corrected",
+   "status": "fixed"
+  },
+  {
+   "lens": "reproduce",
+   "severity": "medium",
+   "claim": "gemini_gen.py import path broken; Flash command and venv not given",
+   "action": "sys.path to repo root (--help runs); README gives the logged command, google-genai via uv --with, scoring in venv_k",
+   "status": "fixed"
+  },
+  {
+   "lens": "reproduce",
+   "severity": "low",
+   "claim": "eval.sh passed expert LoRA rank 16 for the base model (logged 0)",
+   "action": "rank 16 only with an adapter",
+   "status": "fixed"
+  }
+ ]
+}

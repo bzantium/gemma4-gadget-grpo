@@ -1,0 +1,5 @@
+goals_v2 (family, split): {('A', 'orig'): 6, ('A', 'train'): 40, ('A', 'heldout_goal'): 5, ('A', 'heldout_seed'): 9, ('B', 'orig'): 5, ('B', 'heldout_goal'): 10, ('B', 'train'): 26, ('B', 'heldout_seed'): 9, ('C', 'orig'): 5, ('C', 'heldout_family'): 45, ('D', 'orig'): 4, ('D', 'train'): 21, ('D', 'heldout_goal'): 6, ('D', 'heldout_seed'): 9}
+sft_v2 pairs by split: {'train': 1688}
+sft_v2 pairs by seed: {'A1': 196, 'A2': 169, 'A3': 172, 'A4': 157, 'A6': 160, 'B1': 99, 'B2': 55, 'B3': 110, 'B5': 175, 'D1': 152, 'D2': 81, 'D4': 162}
+goals_v3 train seeds: {'A1': 2, 'A2': 2, 'A3': 3, 'A4': 5, 'A6': 2, 'B1': 6, 'B2': 5, 'B3': 7, 'B5': 3, 'D1': 7, 'D2': 14, 'D4': 5}
+held-out seeds found in SFT pairs or goals_v3 train: 0

@@ -1,0 +1,16 @@
+eval_base_heldout        C     2turn-pass@2=+3.5 SEgoal=1.6 SEtask=1.4 | turn1 pass@1/2/4/8=4.2/7.9/14.4/24.4 | 2turn pass@1/2/4/8=11.4/19.5/29.7/40.0
+eval_base_heldout        seeds 2turn-pass@2=-2.0 SEgoal=1.6 SEtask=2.2 | turn1 pass@1/2/4/8=6.9/12.2/19.0/25.9 | 2turn pass@1/2/4/8=10.2/16.4/23.7/33.3
+eval_sft2s50_heldout     C     2turn-pass@2=-2.2 SEgoal=1.3 SEtask=1.0 | turn1 pass@1/2/4/8=5.0/9.7/18.1/31.1 | 2turn pass@1/2/4/8=7.5/14.4/26.2/42.2
+eval_sft2s50_heldout     seeds 2turn-pass@2=-6.2 SEgoal=2.5 SEtask=2.3 | turn1 pass@1/2/4/8=19.9/36.2/60.3/85.2 | 2turn pass@1/2/4/8=30.1/51.6/77.7/96.3
+eval_sft2_heldout        C     2turn-pass@2=+0.2 SEgoal=1.2 SEtask=1.0 | turn1 pass@1/2/4/8=3.1/6.0/11.3/20.0 | 2turn pass@1/2/4/8=6.1/11.8/22.1/37.8
+eval_sft2_heldout        seeds 2turn-pass@2=-5.7 SEgoal=3.6 SEtask=4.1 | turn1 pass@1/2/4/8=24.5/41.8/62.7/81.5 | 2turn pass@1/2/4/8=36.1/57.8/81.0/96.3
+eval_grpo1s50_heldout    C     2turn-pass@2=+5.0 SEgoal=1.8 SEtask=2.1 | turn1 pass@1/2/4/8=7.2/13.0/21.9/33.3 | 2turn pass@1/2/4/8=18.1/30.4/45.0/57.8
+eval_grpo1s50_heldout    seeds 2turn-pass@2=+2.1 SEgoal=2.8 SEtask=3.5 | turn1 pass@1/2/4/8=52.8/72.0/90.1/100.0 | 2turn pass@1/2/4/8=74.1/92.2/99.4/100.0
+eval_grpo1s100_heldout   C     2turn-pass@2=+2.9 SEgoal=1.5 SEtask=1.1 | turn1 pass@1/2/4/8=3.9/6.8/11.0/17.8 | 2turn pass@1/2/4/8=9.7/17.0/26.9/40.0
+eval_grpo1s100_heldout   seeds 2turn-pass@2=-1.0 SEgoal=2.7 SEtask=5.3 | turn1 pass@1/2/4/8=52.8/63.5/71.1/77.8 | 2turn pass@1/2/4/8=62.5/72.5/77.2/77.8
+eval_grpo2s30_heldout    C     2turn-pass@2=+0.4 SEgoal=1.7 SEtask=3.5 | turn1 pass@1/2/4/8=17.5/29.9/45.1/57.8 | 2turn pass@1/2/4/8=30.3/46.6/62.3/73.3
+eval_grpo2s30_heldout    seeds 2turn-pass@2=-5.8 SEgoal=2.1 SEtask=1.3 | turn1 pass@1/2/4/8=67.1/78.0/86.5/92.6 | 2turn pass@1/2/4/8=72.2/83.1/91.7/96.3
+eval_grpo2s50_heldout    C     2turn-pass@2=+2.9 SEgoal=2.2 SEtask=3.0 | turn1 pass@1/2/4/8=12.5/22.1/36.2/53.3 | 2turn pass@1/2/4/8=25.0/40.5/56.3/66.7
+eval_grpo2s50_heldout    seeds 2turn-pass@2=-5.2 SEgoal=1.7 SEtask=2.0 | turn1 pass@1/2/4/8=68.5/81.1/91.7/100.0 | 2turn pass@1/2/4/8=75.9/87.3/96.2/100.0
+eval_grpo2s60_heldout    C     2turn-pass@2=+0.7 SEgoal=2.2 SEtask=1.8 | turn1 pass@1/2/4/8=11.4/20.2/31.8/42.2 | 2turn pass@1/2/4/8=20.8/33.8/48.4/60.0
+eval_grpo2s60_heldout    seeds 2turn-pass@2=+2.7 SEgoal=2.2 SEtask=4.9 | turn1 pass@1/2/4/8=64.8/67.2/68.5/70.4 | 2turn pass@1/2/4/8=69.9/76.5/83.9/92.6

@@ -1,0 +1,21 @@
+{
+ "note": "each gap reproduced by the reviewer with commands; fixes checked directly (gemini --help, git ls-files)",
+ "verdicts": [
+  {
+   "idx": 0,
+   "real": true
+  },
+  {
+   "idx": 1,
+   "real": true
+  },
+  {
+   "idx": 2,
+   "real": true
+  },
+  {
+   "idx": 3,
+   "real": true
+  }
+ ]
+}

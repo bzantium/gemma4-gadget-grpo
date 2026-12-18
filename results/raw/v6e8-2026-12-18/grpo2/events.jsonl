@@ -1,0 +1,110 @@
+{"event": "start", "s": 6.62, "args": {"model_path": "google/gemma-4-26B-A4B-it", "model_config": "gemma4_26b_a4b_it", "tiny": false, "tiny_heads": 16, "cpu_devices": 0, "goals": "data/goals_v3.jsonl", "split": "train", "variant": "base", "num_steps": 400, "goals_per_step": 8, "num_generations": 8, "max_turns": 2, "max_tokens_per_turn": 1024, "feedback_tokens": 256, "max_prompt_length": 1536, "thinking": 0, "temperature": 1.0, "lora_rank": 16, "lora_alpha": 32.0, "lora_modules": ".*(q_einsum|kv_einsum|k_einsum|attn_vec_einsum|gate_proj|up_proj|down_proj)", "expert_lora_rank": 16, "expert_lora_alpha": 0.0, "lr": 3e-05, "b1": 0.9, "b2": 0.95, "max_grad_norm": 1.0, "fp32_master": 1, "master": "fp32", "beta": 0.0, "epsilon": 0.2, "epsilon_high": 0.28, "loss_algo": "grpo", "advantage_estimator": "grpo", "mesh": "fsdp=1,tp=8", "rollout_tp": 0, "remat": "decoder", "flash_block_size": 256, "train_trajectory_micro_batch_size": 0, "compute_logps_chunk_size": 512, "v2_device_size_gib": 12.0, "v2_hbm_utilization": 0.6, "v2_max_num_seqs": 0, "v2_max_batched_tokens": 4096, "v2_chunked_prefill_length": 512, "v2_page_size": 16, "v2_num_scheduler_steps": 4, "max_concurrency": 0, "episode_timeout": 3600.0, "sim_python": "~/gadget/venv_k/bin/python", "sim_window_s": 1.0, "sim_servers": 8, "sim_cpus_per_server": 18, "log_prompts": 4, "debug_ref_answer_prob": 0.0, "out_dir": "~/gadget/runs/grpo2", "ckpt_dir": "gs://$GCS_BUCKET/ckpt/grpo2", "save_every": 10, "keep_ckpts": 30, "init_lora": "~/gadget/runs/grpo1/lora_step50", "eval_only": 0, "eval_skip_train": 1, "dynamic_sampling": 1, "ds_cooldown": 4, "ds_max_skips": 32, "lr_warmup": 5, "profile_steps": "", "seed": 1}, "devices": ["TPU_0(process=0,(0,0,0,0))", "TPU_1(process=0,(1,0,0,0))", "TPU_2(process=0,(0,1,0,0))", "TPU_3(process=0,(1,1,0,0))", "TPU_4(process=0,(0,2,0,0))", "TPU_5(process=0,(1,2,0,0))", "TPU_6(process=0,(0,3,0,0))", "TPU_7(process=0,(1,3,0,0))"], "jax": "0.11.2"}
+{"event": "base_loaded", "s": 16.43, "dur_s": 1.0, "hbm_in_use_gib": [5.92, 5.92, 5.92, 5.92, 5.92, 5.92, 5.92, 5.92]}
+{"event": "lora_applied", "s": 38.16, "lora_params": 493250560, "modules": ["attn.attn_vec_einsum.w_lora_a", "attn.attn_vec_einsum.w_lora_b", "attn.k_einsum.w_lora_a", "attn.k_einsum.w_lora_b", "attn.kv_einsum.w_lora_a", "attn.kv_einsum.w_lora_b", "attn.q_einsum.w_lora_a", "attn.q_einsum.w_lora_b", "mlp.down_proj.kernel_lora_a", "mlp.down_proj.kernel_lora_b", "mlp.gate_proj.kernel_lora_a", "mlp.gate_proj.kernel_lora_b", "mlp.up_proj.kernel_lora_a", "mlp.up_proj.kernel_lora_b", "moe.gating_lora_a", "moe.gating_lora_b", "moe.linear_lora_a", "moe.linear_lora_b"], "expert_lora_blocks": 30, "hbm_in_use_gib": [6.06, 6.06, 6.06, 6.06, 6.06, 6.06, 6.06, 6.06]}
+{"event": "init_lora", "s": 40.33, "path": "~/gadget/runs/grpo1/lora_step50", "loaded": 480, "missing": [], "unused": 0}
+{"event": "rl_engine_ready", "s": 45.26, "dur_s": 3.2, "weight_placement": "WeightPlacement.SHARED", "rollout_shares_actor_arrays": true, "hbm_in_use_gib": [19.22, 19.22, 19.22, 19.22, 19.22, 19.22, 19.22, 19.22], "hbm_peak_gib": [19.22, 19.22, 19.22, 19.22, 19.22, 19.22, 19.22, 19.22]}
+{"event": "resume_point", "s": 45.5, "global_step": 0, "train_steps": 0}
+{"event": "dynamic_batch", "s": 45.5, "index": 0, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 488.42, "index": 1, "skips": 0, "cooling": 3, "groups": 8, "tied": 3}
+{"event": "dynamic_batch", "s": 761.06, "index": 2, "skips": 0, "cooling": 4, "groups": 16, "tied": 4}
+{"event": "dynamic_batch", "s": 843.81, "index": 3, "skips": 0, "cooling": 6, "groups": 24, "tied": 6}
+{"event": "dynamic_batch", "s": 947.39, "index": 4, "skips": 0, "cooling": 3, "groups": 32, "tied": 6}
+{"event": "dynamic_batch", "s": 1010.37, "index": 5, "skips": 0, "cooling": 5, "groups": 40, "tied": 9}
+{"event": "dynamic_batch", "s": 1068.6, "index": 6, "skips": 0, "cooling": 6, "groups": 48, "tied": 12}
+{"event": "dynamic_batch", "s": 1124.28, "index": 7, "skips": 0, "cooling": 7, "groups": 56, "tied": 13}
+{"event": "dynamic_batch", "s": 1177.78, "index": 8, "skips": 2, "cooling": 6, "groups": 64, "tied": 15}
+{"event": "dynamic_batch", "s": 1230.85, "index": 9, "skips": 1, "cooling": 6, "groups": 72, "tied": 18}
+{"event": "dynamic_batch", "s": 1309.39, "index": 10, "skips": 0, "cooling": 6, "groups": 80, "tied": 19}
+{"event": "dynamic_batch", "s": 1369.18, "index": 11, "skips": 0, "cooling": 5, "groups": 88, "tied": 20}
+{"event": "dynamic_batch", "s": 1426.17, "index": 12, "skips": 0, "cooling": 3, "groups": 96, "tied": 21}
+{"event": "dynamic_batch", "s": 1479.0, "index": 13, "skips": 0, "cooling": 9, "groups": 104, "tied": 28}
+{"event": "dynamic_batch", "s": 1532.05, "index": 14, "skips": 0, "cooling": 12, "groups": 112, "tied": 32}
+{"event": "dynamic_batch", "s": 1603.41, "index": 15, "skips": 1, "cooling": 13, "groups": 120, "tied": 34}
+{"event": "dynamic_batch", "s": 1666.14, "index": 16, "skips": 1, "cooling": 7, "groups": 128, "tied": 35}
+{"event": "dynamic_batch", "s": 1729.36, "index": 17, "skips": 0, "cooling": 4, "groups": 136, "tied": 36}
+{"event": "dynamic_batch", "s": 1781.91, "index": 18, "skips": 0, "cooling": 7, "groups": 144, "tied": 41}
+{"event": "dynamic_batch", "s": 1837.63, "index": 19, "skips": 0, "cooling": 10, "groups": 152, "tied": 45}
+{"event": "dynamic_batch", "s": 1914.79, "index": 20, "skips": 0, "cooling": 13, "groups": 160, "tied": 49}
+{"event": "dynamic_batch", "s": 1968.0, "index": 21, "skips": 1, "cooling": 12, "groups": 168, "tied": 53}
+{"event": "dynamic_batch", "s": 2020.01, "index": 22, "skips": 2, "cooling": 11, "groups": 176, "tied": 56}
+{"event": "dynamic_batch", "s": 2072.84, "index": 23, "skips": 3, "cooling": 11, "groups": 184, "tied": 60}
+{"event": "dynamic_batch", "s": 2141.38, "index": 24, "skips": 0, "cooling": 9, "groups": 192, "tied": 62}
+{"event": "dynamic_batch", "s": 2202.9, "index": 25, "skips": 0, "cooling": 9, "groups": 200, "tied": 65}
+{"event": "dynamic_batch", "s": 2259.75, "index": 26, "skips": 0, "cooling": 10, "groups": 208, "tied": 70}
+{"event": "dynamic_batch", "s": 2311.87, "index": 27, "skips": 0, "cooling": 14, "groups": 216, "tied": 76}
+{"event": "dynamic_batch", "s": 2364.12, "index": 28, "skips": 4, "cooling": 15, "groups": 224, "tied": 80}
+{"event": "dynamic_batch", "s": 2423.99, "index": 29, "skips": 4, "cooling": 13, "groups": 232, "tied": 83}
+{"event": "dynamic_batch", "s": 2484.48, "index": 30, "skips": 2, "cooling": 9, "groups": 240, "tied": 85}
+{"event": "start", "s": 6.67, "args": {"model_path": "google/gemma-4-26B-A4B-it", "model_config": "gemma4_26b_a4b_it", "tiny": false, "tiny_heads": 16, "cpu_devices": 0, "goals": "data/goals_v3.jsonl", "split": "train", "variant": "base", "num_steps": 400, "goals_per_step": 8, "num_generations": 8, "max_turns": 2, "max_tokens_per_turn": 1024, "feedback_tokens": 256, "max_prompt_length": 1536, "thinking": 0, "temperature": 1.0, "lora_rank": 16, "lora_alpha": 32.0, "lora_modules": ".*(q_einsum|kv_einsum|k_einsum|attn_vec_einsum|gate_proj|up_proj|down_proj)", "expert_lora_rank": 16, "expert_lora_alpha": 0.0, "lr": 3e-05, "b1": 0.9, "b2": 0.95, "max_grad_norm": 1.0, "fp32_master": 1, "master": "fp32", "beta": 0.0, "epsilon": 0.2, "epsilon_high": 0.28, "loss_algo": "grpo", "advantage_estimator": "grpo", "mesh": "fsdp=1,tp=8", "rollout_tp": 0, "remat": "decoder", "flash_block_size": 256, "train_trajectory_micro_batch_size": 0, "compute_logps_chunk_size": 512, "v2_device_size_gib": 12.0, "v2_hbm_utilization": 0.6, "v2_max_num_seqs": 0, "v2_max_batched_tokens": 4096, "v2_chunked_prefill_length": 512, "v2_page_size": 16, "v2_num_scheduler_steps": 4, "max_concurrency": 0, "episode_timeout": 3600.0, "sim_python": "~/gadget/venv_k/bin/python", "sim_window_s": 1.0, "sim_servers": 8, "sim_cpus_per_server": 18, "log_prompts": 4, "debug_ref_answer_prob": 0.0, "out_dir": "~/gadget/runs/grpo2", "ckpt_dir": "gs://$GCS_BUCKET/ckpt/grpo2", "save_every": 10, "keep_ckpts": 30, "init_lora": "~/gadget/runs/grpo1/lora_step50", "eval_only": 0, "eval_skip_train": 1, "dynamic_sampling": 1, "ds_cooldown": 4, "ds_max_skips": 32, "lr_warmup": 5, "profile_steps": "", "seed": 1}, "devices": ["TPU_0(process=0,(0,0,0,0))", "TPU_1(process=0,(1,0,0,0))", "TPU_2(process=0,(0,1,0,0))", "TPU_3(process=0,(1,1,0,0))", "TPU_4(process=0,(0,2,0,0))", "TPU_5(process=0,(1,2,0,0))", "TPU_6(process=0,(0,3,0,0))", "TPU_7(process=0,(1,3,0,0))"], "jax": "0.11.2"}
+{"event": "base_loaded", "s": 16.16, "dur_s": 1.0, "hbm_in_use_gib": [5.92, 5.92, 5.92, 5.92, 5.92, 5.92, 5.92, 5.92]}
+{"event": "lora_applied", "s": 37.86, "lora_params": 493250560, "modules": ["attn.attn_vec_einsum.w_lora_a", "attn.attn_vec_einsum.w_lora_b", "attn.k_einsum.w_lora_a", "attn.k_einsum.w_lora_b", "attn.kv_einsum.w_lora_a", "attn.kv_einsum.w_lora_b", "attn.q_einsum.w_lora_a", "attn.q_einsum.w_lora_b", "mlp.down_proj.kernel_lora_a", "mlp.down_proj.kernel_lora_b", "mlp.gate_proj.kernel_lora_a", "mlp.gate_proj.kernel_lora_b", "mlp.up_proj.kernel_lora_a", "mlp.up_proj.kernel_lora_b", "moe.gating_lora_a", "moe.gating_lora_b", "moe.linear_lora_a", "moe.linear_lora_b"], "expert_lora_blocks": 30, "hbm_in_use_gib": [6.06, 6.06, 6.06, 6.06, 6.06, 6.06, 6.06, 6.06]}
+{"event": "init_lora", "s": 39.88, "path": "~/gadget/runs/grpo1/lora_step50", "loaded": 480, "missing": [], "unused": 0}
+{"event": "rl_engine_ready", "s": 54.13, "dur_s": 12.5, "weight_placement": "WeightPlacement.SHARED", "rollout_shares_actor_arrays": true, "hbm_in_use_gib": [19.35, 19.34, 19.34, 19.34, 19.34, 19.34, 19.34, 19.34], "hbm_peak_gib": [19.35, 19.34, 19.34, 19.34, 19.34, 19.34, 19.34, 19.34]}
+{"event": "resume_point", "s": 54.42, "global_step": 30, "train_steps": 30}
+{"event": "dynamic_batch", "s": 54.42, "index": 30, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 31, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 32, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 33, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 34, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 35, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 36, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 37, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 38, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 39, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 40, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 41, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 42, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 43, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 44, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 45, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 46, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 47, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 48, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 49, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 50, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 51, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 52, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 53, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 54, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 55, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.42, "index": 56, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.43, "index": 57, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.43, "index": 58, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.43, "index": 59, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 54.43, "index": 60, "skips": 0, "cooling": 0, "groups": 0, "tied": 0}
+{"event": "dynamic_batch", "s": 466.17, "index": 61, "skips": 0, "cooling": 5, "groups": 8, "tied": 5}
+{"event": "dynamic_batch", "s": 775.38, "index": 62, "skips": 0, "cooling": 10, "groups": 16, "tied": 10}
+{"event": "dynamic_batch", "s": 866.74, "index": 63, "skips": 0, "cooling": 16, "groups": 24, "tied": 16}
+{"event": "dynamic_batch", "s": 928.83, "index": 64, "skips": 0, "cooling": 15, "groups": 32, "tied": 20}
+{"event": "dynamic_batch", "s": 981.9, "index": 65, "skips": 4, "cooling": 14, "groups": 40, "tied": 24}
+{"event": "dynamic_batch", "s": 1037.29, "index": 66, "skips": 3, "cooling": 12, "groups": 48, "tied": 28}
+{"event": "dynamic_batch", "s": 1089.57, "index": 67, "skips": 0, "cooling": 14, "groups": 56, "tied": 34}
+{"event": "dynamic_batch", "s": 1145.42, "index": 68, "skips": 1, "cooling": 14, "groups": 64, "tied": 38}
+{"event": "dynamic_batch", "s": 1199.6, "index": 69, "skips": 0, "cooling": 17, "groups": 72, "tied": 45}
+{"event": "dynamic_batch", "s": 1276.16, "index": 70, "skips": 0, "cooling": 16, "groups": 80, "tied": 50}
+{"event": "dynamic_batch", "s": 1328.41, "index": 71, "skips": 0, "cooling": 15, "groups": 88, "tied": 53}
+{"event": "dynamic_batch", "s": 1380.67, "index": 72, "skips": 1, "cooling": 12, "groups": 96, "tied": 57}
+{"event": "dynamic_batch", "s": 1435.94, "index": 73, "skips": 6, "cooling": 12, "groups": 104, "tied": 62}
+{"event": "dynamic_batch", "s": 1488.5, "index": 74, "skips": 1, "cooling": 12, "groups": 112, "tied": 65}
+{"event": "dynamic_batch", "s": 1548.33, "index": 75, "skips": 0, "cooling": 11, "groups": 120, "tied": 68}
+{"event": "dynamic_batch", "s": 1600.2, "index": 76, "skips": 0, "cooling": 11, "groups": 128, "tied": 73}
+{"event": "dynamic_batch", "s": 1662.97, "index": 77, "skips": 0, "cooling": 13, "groups": 136, "tied": 78}
+{"event": "dynamic_batch", "s": 1717.06, "index": 78, "skips": 0, "cooling": 14, "groups": 144, "tied": 82}
+{"event": "dynamic_batch", "s": 1773.12, "index": 79, "skips": 1, "cooling": 16, "groups": 152, "tied": 89}
+{"event": "lora_export_failed", "s": 1838.66, "error": "Error while serializing: I/O error: No space left on device (os error 28)"}
+{"event": "dynamic_batch", "s": 1838.78, "index": 80, "skips": 4, "cooling": 14, "groups": 160, "tied": 92}
+{"event": "dynamic_batch", "s": 1894.77, "index": 81, "skips": 2, "cooling": 16, "groups": 168, "tied": 98}
+{"event": "dynamic_batch", "s": 1947.2, "index": 82, "skips": 2, "cooling": 15, "groups": 176, "tied": 104}
+{"event": "dynamic_batch", "s": 2007.69, "index": 83, "skips": 0, "cooling": 17, "groups": 184, "tied": 109}
+{"event": "dynamic_batch", "s": 2063.47, "index": 84, "skips": 0, "cooling": 17, "groups": 192, "tied": 115}
+{"event": "dynamic_batch", "s": 2124.03, "index": 85, "skips": 0, "cooling": 17, "groups": 200, "tied": 121}
+{"event": "dynamic_batch", "s": 2176.09, "index": 86, "skips": 6, "cooling": 19, "groups": 208, "tied": 128}
+{"event": "dynamic_batch", "s": 2231.73, "index": 87, "skips": 2, "cooling": 20, "groups": 216, "tied": 135}
+{"event": "dynamic_batch", "s": 2293.63, "index": 88, "skips": 2, "cooling": 18, "groups": 224, "tied": 139}
+{"event": "dynamic_batch", "s": 2353.01, "index": 89, "skips": 0, "cooling": 16, "groups": 232, "tied": 144}
+{"event": "lora_export_failed", "s": 2418.35, "error": "Error while serializing: I/O error: No space left on device (os error 28)"}
+{"event": "dynamic_batch", "s": 2418.47, "index": 90, "skips": 0, "cooling": 14, "groups": 240, "tied": 149}
+{"event": "dynamic_batch", "s": 2471.05, "index": 91, "skips": 0, "cooling": 16, "groups": 248, "tied": 155}
+{"event": "dynamic_batch", "s": 2525.36, "index": 92, "skips": 0, "cooling": 16, "groups": 256, "tied": 160}
+{"event": "dynamic_batch", "s": 2592.93, "index": 93, "skips": 3, "cooling": 18, "groups": 264, "tied": 167}
+{"event": "dynamic_batch", "s": 2644.86, "index": 94, "skips": 5, "cooling": 17, "groups": 272, "tied": 172}

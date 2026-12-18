@@ -1,0 +1,124 @@
+{
+ "round": "R5",
+ "gaps": [
+  {
+   "lens": "reproduce",
+   "severity": "high",
+   "claim": "grpo2.sh waits forever for STOP100_DONE and rebuilds goals_v3 from a missing probe run",
+   "action": "README: SKIP_PREP=1 path; known_issues",
+   "status": "fixed"
+  },
+  {
+   "lens": "reproduce",
+   "severity": "high",
+   "claim": "setup.sh needs a Tunix tarball readers do not have; never applies patches/tunix",
+   "action": "README: build the tarball from 2134a9176 + git am patches (checked: all six apply); known_issues",
+   "status": "fixed"
+  },
+  {
+   "lens": "reproduce",
+   "severity": "high",
+   "claim": "no Reproduce command makes the held-out evals behind the headline",
+   "action": "scripts/vm/eval.sh with the logged arguments; README lists it",
+   "status": "fixed"
+  },
+  {
+   "lens": "reproduce",
+   "severity": "medium",
+   "claim": "ckpt_eval.sh one-off waits, not in README",
+   "action": "README names it; known_issues lists its waits",
+   "status": "fixed"
+  },
+  {
+   "lens": "reproduce",
+   "severity": "low",
+   "claim": "Layout: sim_client talks to 8 servers; GRPO-1 used 1",
+   "action": "Layout line",
+   "status": "fixed"
+  },
+  {
+   "lens": "provenance",
+   "severity": "medium",
+   "claim": "SFT step 50/100 rows come from a replay (sft2r), SFT end from sft2 whose log is missing",
+   "action": "results.md Setup explains sft2 vs sft2r (journal 01:32Z)",
+   "status": "fixed"
+  },
+  {
+   "lens": "provenance",
+   "severity": "low",
+   "claim": "GRPO-2 resume at step 30 with 14 duplicated episodes; stop reasons; grpo1 step log ends at 59",
+   "action": "results.md failed-runs and systems notes",
+   "status": "fixed"
+  },
+  {
+   "lens": "provenance",
+   "severity": "low",
+   "claim": "step-time and eval-time ranges cite the journal and pick the slowest eval",
+   "action": "results.md cites steps.jsonl/events.jsonl with measured ranges; post says 'about 70 s to 46-62'",
+   "status": "fixed"
+  },
+  {
+   "lens": "code",
+   "severity": "medium",
+   "claim": "summary.py ZeroDivisionError on a one-split run",
+   "action": "guards in every split loop, data-driven pool rows, test_one_split_run",
+   "status": "fixed"
+  },
+  {
+   "lens": "code",
+   "severity": "medium",
+   "claim": "plots.py crashes on a smaller set of runs",
+   "action": "skips journey/per_task/signal with a message when rows are missing (checked on a base-only copy)",
+   "status": "fixed"
+  },
+  {
+   "lens": "code",
+   "severity": "medium",
+   "claim": "7 MB grpo1s50_episodes.json committed, read by nothing",
+   "action": "moved to .cache/render (gitignored); PROVENANCE says how it was made; drop from history in the rewrite",
+   "status": "fixed"
+  },
+  {
+   "lens": "code",
+   "severity": "low",
+   "claim": "E11 hooks in run_all.sh and summary.py",
+   "action": "removed",
+   "status": "fixed"
+  },
+  {
+   "lens": "code",
+   "severity": "low",
+   "claim": "process docs undocumented in Layout",
+   "action": "Layout docs/ line",
+   "status": "fixed"
+  },
+  {
+   "lens": "publish",
+   "severity": "high",
+   "claim": "bucket name in docs/plan.md in every commit; local ~/project paths in brief, plan, phase",
+   "action": "scrubbed in tree; history rewrite must cover all commits (owner)",
+   "status": "tree fixed; history waits for owner"
+  },
+  {
+   "lens": "publish",
+   "severity": "medium",
+   "claim": "data/sft_v2.jsonl 7.6 MB",
+   "action": "kept: it is the SFT data needed to reproduce; owner may move it to a release asset",
+   "status": "declined"
+  },
+  {
+   "lens": "publish",
+   "severity": "medium",
+   "claim": "patches/tunix license not stated",
+   "action": "README License: Apache-2.0 for patches/tunix",
+   "status": "fixed"
+  },
+  {
+   "lens": "publish",
+   "severity": "low",
+   "claim": "gitleaks not installed; regex scan only",
+   "action": "run gitleaks after the history rewrite",
+   "status": "open"
+  }
+ ]
+}
