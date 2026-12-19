@@ -96,7 +96,15 @@ TensorBoard logs stay in the bucket. sha256 prefixes are of the copies in this r
 | file | made by |
 |---|---|
 | results/raw/gemini-2026-12-18/flash_turn1.scored.jsonl | `gemini/score_turn1.py` on flash_turn1.jsonl with data/goals_v2.jsonl (CPU Kinetix, same scorer as the Gemma evals) |
-| results/raw/gemini-2026-12-18/e12_cancelled/ | `gemini/flash_turn2.py`, stopped when the owner cancelled E12 (see its README) |
+| archive/research-post/e12_cancelled/ (was results/raw/gemini-2026-12-18/e12_cancelled/) | `flash_turn2.py` (archived next to it), stopped when the owner cancelled E12 (see its README) |
 | results/raw/render/picked_dense.json | `DENSE=1 ONLY=<episodes> analysis/geometry_dump.py` on the GRPO step 50 eval's Tunix trajectory logs (from the bucket; not in the repo), every 5th simulator step, for the rollout figure and the cover. A full pass over all 576 logs (7 MB, kept out of git) re-simulated 74.1% (near) and 18.1% (C), as in the eval |
-| results/probe/*.txt | the scripts next to them, on the probe folder (Phase 1 checks) |
+| results/probe/leakage.txt | `results/probe/leakage.py` on the probe folder (Phase 1 check) |
 | results/*.tsv, docs/results.md AUTO blocks | `analysis/summary.py` |
+
+## Removed in the trim (2026-12-19)
+
+`gadget/render.py`, `gadget/dense_render.py`, `analysis/heldout_table.py` and
+`analysis/grpo_curve.py` (rows above) were removed: nothing in the repo used them, and
+`analysis/summary.py` builds the tables they printed. The other Phase 1 checks in `results/probe/`
+went too; their numbers are in the AUTO tables of `docs/results.md`. All of them are in commit
+798933b.

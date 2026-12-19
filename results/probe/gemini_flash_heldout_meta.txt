@@ -1,1 +1,0 @@
-{"meta": true, "model": "gemini-3.8-flash", "goals": "data/goals_v2.jsonl", "splits": "heldout_family,heldout_seed", "plan": 0, "thinking": "low", "variant": "base", "n": 8, "temp": 1.0, "completions": 576, "skipped_for_cap": 0, "wall_s": 1775.8, "usd": 7.1027, "ledger_total": 30.2001, "mean_out_tokens": 3063.5, "mean_think_tokens": 2818.2}

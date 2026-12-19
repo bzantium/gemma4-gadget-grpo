@@ -12,3 +12,5 @@ results/raw/**/hlo/
 
 .cache/
 .scrub.json
+# contact sheet that analysis/cover.py writes next to the three candidates
+docs/figures/covers.png

@@ -83,6 +83,23 @@ JAX_PLATFORMS=cpu python gemini/score_turn1.py results/raw/<tag>/flash_turn1.jso
   results/raw/<tag>/flash_turn1.scored.jsonl
 ```
 
+## What's here
+
+Where each part of [the post](https://bzantium.github.io/posts/gemma4-gadget-grpo/) comes from.
+Tables are the AUTO blocks in [docs/results.md](docs/results.md) (`analysis/summary.py`), figures
+are `analysis/plots.py`; raw paths are under `results/raw/`.
+
+| post section | code and run script | raw output -> table or figure |
+|---|---|---|
+| A gadget is a JSON file, a goal is a touch | `gadget/tasks.py`, `prompt.py`, `reward.py`; `builders/make_goals.py`; `gemini/gemini_gen.py`, `score_turn1.py` | `data/goals_v2.jsonl`; `v6e8-2026-12-18/eval_base_heldout/`, `gemini-2026-12-18/flash_turn1.scored.jsonl` -> held-out table; loop figure |
+| Copying the teacher did not reach the new family | `builders/build_sft.py`, `search.py`; `rl/sft_gadget.py` via `scripts/vm/grpo.sh` (`sft.sh`) | `data/sft_v2.jsonl`; `eval_sft2_heldout/`, `eval_sft2s50_heldout/`, `eval_sft2s100_heldout/`, `sft2r/` -> held-out, format or physics, second look, coverage |
+| Fifty steps from 36% to 74% | `rl/train_gadget.py` via `scripts/vm/grpo.sh`, `scripts/vm/eval.sh` | `grpo1/`, `eval_grpo1s50_heldout/` -> held-out, per task, format or physics, goals reached; journey figure |
+| The training set ran out of signal | `builders/make_hard_goals.py`, `build_goals_v3.py`; `scripts/vm/grpo2.sh`, `ckpt_eval.sh` | `data/goals_v3.jsonl`; `grpo1/`, `grpo2/`, `eval_grpo1s100_heldout/`, `eval_grpo2s{30,50,60}_heldout/` -> training signal, signal left; signal figure |
+| A new family, and what a second look is worth | the same evals; `analysis/geometry_dump.py`, `scene.py` | the eval `episodes.jsonl` -> per task, second look, goals reached; `render/picked_dense.json` -> rollouts figure; per-task figure |
+| Eight simulators on one host | `sim_server.py`, `rl/sim_client.py`, `rl/test_sim_parallel.py` | `grpo1/steps.jsonl`, `grpo2/steps.jsonl`, each eval's `events.jsonl`, `eval_grpo1s100_fast/` -> "Systems notes" |
+| No held-out task in any training data | `results/probe/leakage.py` | `results/probe/leakage.txt` |
+| Cover | `scripts/cover_pilot.py` (Gemini image; prompt in `archive/research-post/cover.md`); code-drawn alternates from `analysis/cover.py` | `docs/figures/cover_candidate_{a,b,c}.png` |
+
 ## Layout
 
 ```
@@ -94,8 +111,8 @@ data/          goals_v2 (train and held-out), goals_v3 (harder train goals), sft
 patches/tunix/ the six patches on google/tunix 2134a9176
 results/raw/   every run's output, with PROVENANCE.md
 analysis/      tables (summary.py), figures (plots.py), cover, geometry for the frame figures
-docs/          results.md (tables), known_issues.md; brief, plan, ledger, journal and reviews/
-               are the working notes and review records behind the post
+docs/          results.md (tables), known_issues.md, figures/
+archive/       research-post/: the working notes and review records behind the post (INDEX.md)
 ```
 
 ## Known issues
