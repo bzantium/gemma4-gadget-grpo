@@ -16,4 +16,4 @@
 - [x] repo-review: Phase 4 repo review, fix mode (R5 four lenses, R6 reproduce and publish; round limit, all high and medium fixed except the history rewrite, which waits for the owner) | evidence: docs/reviews/R5/, R6/
 - [x] blog-pr: preview checked, blog PR open, not merged | evidence: https://github.com/bzantium/bzantium.github.io/pull/120, preview the blog worktree bzantium.github.io-gemma4-gadget-grpo
 - [x] gate-b: Gate B report sent to the coordinator | evidence: docs/journal.md 2026-12-18 Phase 4 to Gate B
-- [ ] repo-public (optional, owner): the owner approved going public | evidence: docs/brief.md going public <YYYY-MM-DD>
+- [x] repo-public (optional, owner): the owner approved going public | evidence: archive/research-post/brief.md Going public 2026-12-19
