@@ -88,3 +88,14 @@ before going public. exp-review-2 skipped: no compute left by the owner's decisi
   `dense_render.py`, the cover contact sheet. Before 175 files, 15,494,593 B.
 - **phase.md:** exp-review-2 marked skipped (`[-]`, the reason was already there), blog-pr ticked
   with PR #120, github header filled.
+- **Verify** (on `trim` after the apply commit 5b6a204, then again after the archive moves):
+  `uv run pytest -q` 4 passed; `scripts/check_secrets.sh` 0 history hits, 0 working-tree hits
+  (`.scrub.json` private-name patterns: 0 hits in tracked files); reproduce dry-run: `uv sync
+  --locked --dry-run` no changes, `bash -n` on `scripts/run_all.sh`, `scripts/vm/*.sh` and
+  `rl/test_tiny_e2e.sh` clean, `gemini/gemini_gen.py --help` runs, every repo path in the README's
+  commands exists; `scripts/run_all.sh` regenerates `docs/results.md`, the TSVs and every figure
+  with no diff (`covers.png` now gitignored); links in the post, README, `docs/results.md`,
+  `docs/known_issues.md` and `results/README.md` resolve (the post's only repo link is
+  `#reproduce`, still a heading).
+- **Archive:** state files, `docs/reviews/`, `docs/cover.md`, this journal, `docs/trim.md` and E12
+  moved to `archive/research-post/` (`INDEX.md`). phase_check reads `archive/research-post/phase.md`.
