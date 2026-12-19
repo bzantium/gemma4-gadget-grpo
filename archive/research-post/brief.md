@@ -170,7 +170,7 @@
 - **Companion repo:** working name `gemma4-gadget-grpo` (local, this repo);
   post slug the same once approved.
 - **Published:** not yet; **Announced:** not yet
-- **Going public:** not yet
+- **Going public:** 2026-12-19, repo made public after a clean secret scan (owner approved); post scheduled 2026-12-31 09:00 KST (blog PR #120)
 
 ## Gate A
 
