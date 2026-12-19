@@ -75,3 +75,27 @@ before going public. exp-review-2 skipped: no compute left by the owner's decisi
 - Repo review R5 (four lenses) and R6 (reproduce, publish): VM reader path (Tunix from patches, eval.sh, SKIP_PREP, DEADLINE), one-split guards and a test, plots skip missing runs, 7 MB render dump untracked, SFT replay and GRPO-2 resume documented, timing sources, private names and local paths scrubbed from the tree. History still holds them and two large files: a full rewrite (squash to one root commit or filter-repo with .scrub.json) waits for the owner.
 - Trim deferred until the owner approves the post text at Gate B (trim.md runs after the blog PR is open).
 - Gate B report sent to the coordinator.
+
+## 2026-12-19 Trim (research-repo trim.md), branch `trim`
+
+- **Trace:** the post links the repo once (`#reproduce`); every number goes through an AUTO table
+  in `docs/results.md` to a `results/raw/` file; `results/probe/leakage.txt` is the only probe file
+  a kept doc links. Table in `docs/trim.md` (first commit afca775).
+- **Decisions:** keep 129 files (15,123,487 B), including `data/sft_v2.jsonl` (owner's choice) and
+  all run outputs; archive 27 (197,562 B): the state files, `docs/reviews/`, `docs/cover.md`, and
+  E12 (`gemini/flash_turn2.py`, `e12_cancelled/`); delete 19 (173,544 B): superseded probe checks,
+  `analysis/heldout_table.py` and `grpo_curve.py`, unused `gadget/render.py` and
+  `dense_render.py`, the cover contact sheet. Before 175 files, 15,494,593 B.
+- **phase.md:** exp-review-2 marked skipped (`[-]`, the reason was already there), blog-pr ticked
+  with PR #120, github header filled.
+- **Verify** (on `trim` after the apply commit 5b6a204, then again after the archive moves):
+  `uv run pytest -q` 4 passed; `scripts/check_secrets.sh` 0 history hits, 0 working-tree hits
+  (`.scrub.json` private-name patterns: 0 hits in tracked files); reproduce dry-run: `uv sync
+  --locked --dry-run` no changes, `bash -n` on `scripts/run_all.sh`, `scripts/vm/*.sh` and
+  `rl/test_tiny_e2e.sh` clean, `gemini/gemini_gen.py --help` runs, every repo path in the README's
+  commands exists; `scripts/run_all.sh` regenerates `docs/results.md`, the TSVs and every figure
+  with no diff (`covers.png` now gitignored); links in the post, README, `docs/results.md`,
+  `docs/known_issues.md` and `results/README.md` resolve (the post's only repo link is
+  `#reproduce`, still a heading).
+- **Archive:** state files, `docs/reviews/`, `docs/cover.md`, this journal, `docs/trim.md` and E12
+  moved to `archive/research-post/` (`INDEX.md`). phase_check reads `archive/research-post/phase.md`.

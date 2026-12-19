@@ -55,7 +55,7 @@ upper view of the spread, since 3 or 5 clusters make a poor bootstrap.
   8 samples per goal (`gemini/gemini_gen.py`), first answers only, scored with Gemma's simulator
   and reward (`gemini/score_turn1.py`). Flash thinks (about 2,800 thinking tokens per answer);
   Gemma does not. A Flash second turn (E12) was cancelled by the owner after 82 calls; its partial
-  output is in `results/raw/gemini-2026-12-18/e12_cancelled/` and is not used.
+  output is in `archive/research-post/e12_cancelled/` and is not used.
 
 ## Held-out success by checkpoint
 
@@ -325,7 +325,7 @@ spread came mostly from family D, while held-out D3 fell from 65.3% to 18.1% (ca
   seeds 63.9 vs 62.5, C 7.8 vs 9.7 (both rows in the held-out table).
 - **Layouts:** fsdp=1, tp=8 with the rollout sharing the actor's weights was used throughout.
   Alternatives (fsdp=8, fsdp=4 x tp=2, rollout and training on 4 chips each, sequence packing)
-  were tried in two short slices and are not part of the post; see `docs/notes.md`.
+  were tried in two short slices and are not part of the post; see `archive/research-post/notes.md`.
 
 ## Failed and dead-end runs
 

@@ -6,11 +6,11 @@
   `events.jsonl` (the run's arguments and events). Evals are `eval_*`; `grpo1`, `grpo2` and `sft2r`
   are training runs.
 - `raw/gemini-2026-12-18/`: Gemini Flash's first answers on the same held-out prompts
-  (`flash_turn1.jsonl`), their scores (`flash_turn1.scored.jsonl`), and the cancelled second-turn
-  run (`e12_cancelled/`).
+  (`flash_turn1.jsonl`) and their scores (`flash_turn1.scored.jsonl`). The cancelled second-turn
+  run (E12) is in `archive/research-post/e12_cancelled/`.
 - `raw/render/`: real episodes re-simulated into per-frame geometry for the figures and cover.
 - `raw/PROVENANCE.md`: where every raw file came from.
 - `*.tsv`: tables built by `analysis/summary.py` (each row names its source file); `env.tsv` has
   each Gemma run's settings.
-- `probe/`: the checks run while planning the post, with their scripts, on the original working
-  folder's layout.
+- `probe/leakage.*`: the leakage check run while planning the post (no held-out task in the SFT
+  data or the GRPO goals), with its script, on the original working folder's layout.
